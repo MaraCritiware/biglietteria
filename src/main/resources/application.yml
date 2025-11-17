@@ -1,0 +1,37 @@
+# FILE: src/main/resources/application-dev.yml
+server:
+  port: 8080
+
+spring:
+  # 1. Configurazione del Database (Datasource e JPA)
+  datasource:
+    # URL di connessione al container db_server (stessa rete Docker)
+    url: jdbc:postgresql://db_server:5432/biglietteria_db
+    driver-class-name: org.postgresql.Driver
+    # Credenziali hardcoded (corrispondono a POSTGRES_USER/PASSWORD nel docker-compose)
+    username: dev_user
+    password: dev_password
+
+  jpa:
+    hibernate:
+      # Aggiorna lo schema DB basandosi sulle Entity Java
+      ddl-auto: update
+    properties:
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # 2. Configurazione LDAP (Spring Security)
+  ldap:
+    # URL di connessione al container ldap_server
+    urls: ldap://ldap_server:389
+    # Base DN (corrisponde a LDAP_DOMAIN=biglietteria.it nel docker-compose)
+    base: dc=biglietteria,dc=it
+
+    # Credenziali del Manager DN (per la ricerca interna degli utenti)
+    # Questa è la sezione che mancava e causava il crash.
+    username: cn=admin,dc=biglietteria,dc=it
+    password: ldap_manager_password
+
+# Configurazione del Logging di base
+logging:
+  level:
+    root: INFO
