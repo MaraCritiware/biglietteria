@@ -1,33 +1,56 @@
-version: '3.8'
-
 services:
+  vault_server:
+    image: hashicorp/vault:1.15
+    container_name: vault_server
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: "root"
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    ports:
+      - "8200:8200"
+    command: server -dev
+
+  vault_init:
+    # Usiamo l'immagine Vault per eseguire la CLI
+    image: hashicorp/vault:latest
+    container_name: vault_init
+    volumes:
+      # Monta lo script locale
+      - ./vault/init.sh:/usr/local/bin/init.sh
+    # Attende che Vault Server sia avviato
+    depends_on:
+      vault_server:
+        condition: service_started
+    # Esegue lo script di inizializzazione
+    command: sh /usr/local/bin/init.sh
+    environment:
+      - VAULT_TOKEN=root
+      - VAULT_ADDR=http://vault_server:8200
+
   app_server:
     build: .
     container_name: app_server
     ports:
       - "8080:8080"
     environment:
-      # Attiva il profilo 'dev' che userà il file application-dev.yml
       SPRING_PROFILES_ACTIVE: dev
     depends_on:
-      db_server:
-        condition: service_started
-      ldap_server:
-        condition: service_started
+      - db_server
+      - ldap_server
+      - vault_init
 
   db_server:
     image: postgres:15-alpine
     container_name: db_server
     environment:
       POSTGRES_DB: biglietteria_db
-      POSTGRES_USER: dev_user        # Credenziali DB hardcoded
-      POSTGRES_PASSWORD: dev_password # Credenziali DB hardcoded
+      POSTGRES_USER: dev_user
+      POSTGRES_PASSWORD: dev_password
 
   ldap_server:
     image: osixia/openldap:1.3.0
     container_name: ldap_server
     environment:
       LDAP_DOMAIN: biglietteria.it
-      LDAP_ADMIN_PASSWORD: ldap_manager_password # Credenziali Manager LDAP hardcoded
+      LDAP_ADMIN_PASSWORD: ldap_manager_password
     ports:
       - "389:389"
