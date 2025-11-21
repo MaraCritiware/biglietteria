@@ -12,6 +12,7 @@ spring:
     username: dev_user
     password: dev_password
 
+
   jpa:
     hibernate:
       # Aggiorna lo schema DB basandosi sulle Entity Java
@@ -30,10 +31,6 @@ spring:
     # Questa è la sezione che mancava e causava il crash.
     username: cn=admin,dc=biglietteria,dc=it
     password: ldap_manager_password
-
-  vault:
-    uri: ${VAULT_ADDR:http://vault_server:8200}
-    token: ${VAULT_TOKEN:root}
 
 # Configurazione del Logging di base
 logging:

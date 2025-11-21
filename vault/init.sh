@@ -1,20 +1,21 @@
 #!/bin/sh
 set -e
 
-# Questo script viene eseguito dal servizio 'vault_init' dopo che 'vault_server' è avviato.
-# VAULT_ADDR e VAULT_TOKEN sono passati come variabili d'ambiente dal docker-compose.yml.
+echo "Attendo che Vault sia disponibile..."
 
-echo "Scrittura dei segreti nel percorso secret/biglietteria"
+# Aspetta che Vault risponda
+until vault status >/dev/null 2>&1; do
+  sleep 1
+done
 
-# Segreti del Database: Allineati per iniettare 'spring.datasource.username'
+echo "Vault è pronto. Scrivo i segreti..."
+
 vault kv put secret/biglietteria \
     spring.datasource.username="dev_user" \
-    spring.datasource.password="dev_password"
-
-# Segreti LDAP: Allineati per iniettare 'spring.ldap.password'
-vault kv put secret/biglietteria \
+    spring.datasource.password="dev_password" \
     ldap.url="ldap://ldap_server:389" \
     ldap.manager-dn="cn=admin,dc=biglietteria,dc=it" \
-    spring.ldap.password="ldap_manager_password"
+    spring.ldap.password="ldap_manager_password" \
+    pippo="ciao pippo"
 
-echo "Segreti Vault scritti con successo."
+echo "Segreti scritti con successo!"
