@@ -8,14 +8,44 @@ until vault status >/dev/null 2>&1; do
   sleep 1
 done
 
-echo "Vault è pronto. Scrivo i segreti..."
+echo "Vault è pronto. Scrivo i segreti statici..."
 
 vault kv put secret/biglietteria \
-    spring.datasource.username="dev_user" \
-    spring.datasource.password="dev_password" \
     ldap.url="ldap://ldap_server:389" \
     ldap.manager-dn="cn=admin,dc=biglietteria,dc=it" \
     spring.ldap.password="ldap_manager_password" \
     pippo="ciao pippo"
 
-echo "Segreti scritti con successo!"
+echo "Segreti statici scritti con successo!"
+
+echo "Configuro il motore database..."
+
+# 1️⃣ ABILITA BACKEND DATABASE (idempotente)
+vault secrets enable -path=database database || true
+
+# 2️⃣ CONFIGURAZIONE DEL DATABASE
+vault write database/config/postgres-dyn \
+    plugin_name=postgresql-database-plugin \
+    allowed_roles="biglietteria-dyn" \
+    connection_url="postgresql://{{username}}:{{password}}@db_server:5432/biglietteria_db?sslmode=disable" \
+    username="dev_user" \
+    password="dev_password"
+#    username="dev_user" \
+#    password="dev_password"
+
+echo "Configurazione database scritta."
+
+# 3️⃣ CREA LA ROLE DINAMICA
+vault write database/roles/biglietteria-dyn \
+    db_name=postgres-dyn \
+    creation_statements="CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}'; \
+                         GRANT CONNECT ON DATABASE biglietteria_db TO \"{{name}}\"; \
+                         GRANT USAGE ON SCHEMA public TO \"{{name}}\"; \
+                         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{{name}}\";" \
+    default_ttl="10m" \
+    max_ttl="24h"
+
+echo "Role dinamica creata con successo!"
+
+    #spring.datasource.username="dev_user" \
+    #spring.datasource.password="dev_password" \

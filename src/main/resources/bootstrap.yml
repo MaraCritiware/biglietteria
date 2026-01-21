@@ -12,8 +12,16 @@ spring:
       scheme: http
       ssl:
         enabled: false
+
+      # 🔵 SEGRETI STATICI
       kv:
         enabled: true
         backend: secret
         default-context: biglietteria
         profile-separator: /
+
+      # 🔴 SEGRETI DINAMICI (per il datasource)
+      database:
+        enabled: true
+        role: biglietteria-dyn   # <--- la role che hai creato in Vault
+        backend: database        # <--- il path che hai abilitato in Vault

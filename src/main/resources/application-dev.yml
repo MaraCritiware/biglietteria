@@ -9,14 +9,15 @@ spring:
     url: jdbc:postgresql://db_server:5432/biglietteria_db
     driver-class-name: org.postgresql.Driver
     # Credenziali hardcoded (corrispondono a POSTGRES_USER/PASSWORD nel docker-compose)
-    username: dev_user
-    password: dev_password
+#    username: dev_user
+#    password: dev_password
 
 
   jpa:
     hibernate:
       # Aggiorna lo schema DB basandosi sulle Entity Java
-      ddl-auto: update
+      #ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
 
@@ -30,7 +31,7 @@ spring:
     # Credenziali del Manager DN (per la ricerca interna degli utenti)
     # Questa è la sezione che mancava e causava il crash.
     username: cn=admin,dc=biglietteria,dc=it
-    password: ldap_manager_password
+    #password: ldap_manager_password
 
 # Configurazione del Logging di base
 logging:

@@ -16,6 +16,9 @@ public class VaultVerificationComponent implements CommandLineRunner {
     @Value("${spring.datasource.username}")
     private String dbUsername;
 
+    @Value("${spring.datasource.password}")
+    private String dbPassword;
+
     @Value("${spring.ldap.password}")
     private String ldapManagerPassword;
 
@@ -28,6 +31,8 @@ public class VaultVerificationComponent implements CommandLineRunner {
 
         // Se la connessione a Vault è OK, vedrai 'dev_user'
         log.info("Database Username letto: {}", dbUsername);
+
+        log.info("Database password letto: {}", dbPassword);
 
         // Non stampiamo la password in chiaro! Controlliamo solo la lunghezza
         // per confermare che non è nulla e che il valore è stato recuperato.
