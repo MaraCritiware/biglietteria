@@ -42,7 +42,7 @@ vault write database/roles/biglietteria-dyn \
                          GRANT CONNECT ON DATABASE biglietteria_db TO \"{{name}}\"; \
                          GRANT USAGE ON SCHEMA public TO \"{{name}}\"; \
                          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{{name}}\";" \
-    default_ttl="10m" \
+    default_ttl="12h" \
     max_ttl="24h"
 
 echo "Role dinamica creata con successo!"

@@ -11,6 +11,32 @@ spring:
     # Credenziali hardcoded (corrispondono a POSTGRES_USER/PASSWORD nel docker-compose)
 #    username: dev_user
 #    password: dev_password
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: biglietteria
+            client-secret: o23fOFzbT1WTYWwh6o1Is8eKTRijkypy
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            # 1. Spring usa questa porta (8080) per contattare il container al boot.
+            # Senza l'8080 qui, l'app darà sempre "Connection Refused".
+#            issuer-uri: http://keycloak:8080/realms/biglietteria
+
+            # 2. Solo questo deve restare 8081 perché è l'indirizzo che apre il tuo Browser
+            authorization-uri: http://keycloak:8081/realms/biglietteria/protocol/openid-connect/auth
+
+            # 3. Anche questi devono usare l'8080 (rete interna Docker)
+            token-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/token
+            jwk-set-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs
+            user-info-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/userinfo
+
+            user-name-attribute: preferred_username
+
 
 
   jpa:
@@ -23,8 +49,8 @@ spring:
 
   # 2. Configurazione LDAP (Spring Security)
   ldap:
-    # URL di connessione al container ldap_server
-    urls: ldap://ldap_server:389
+    # URL di connessione al container ldap-server
+    urls: ldap://ldap-server:389
     # Base DN (corrisponde a LDAP_DOMAIN=biglietteria.it nel docker-compose)
     base: dc=biglietteria,dc=it
 
@@ -32,6 +58,17 @@ spring:
     # Questa è la sezione che mancava e causava il crash.
     username: cn=admin,dc=biglietteria,dc=it
     #password: ldap_manager_password
+app:
+  vault:
+    # Indirizzo del container Vault
+    addr: http://vault_server:8200
+
+    # Endpoint che genera le credenziali dinamiche
+    dbcreds:
+      path: database/creds/biglietteria-dyn
+
+  db:
+    rotateDelayMs: 39600000
 
 # Configurazione del Logging di base
 logging:

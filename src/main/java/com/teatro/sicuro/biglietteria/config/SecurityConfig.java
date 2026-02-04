@@ -14,6 +14,8 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
 import org.springframework.security.ldap.authentication.BindAuthenticator;
 import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 import java.util.Collections;
 
@@ -67,18 +69,58 @@ public class SecurityConfig {
         return new ProviderManager(Collections.singletonList(ldapProvider));
     }
 
-    // ---- Security Filter Chain (moderno, senza cicli) ----
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, LdapAuthenticationProvider ldapProvider) throws Exception {
-        http
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-                .formLogin(form -> form.permitAll())
-                .authenticationProvider(ldapProvider);
+    public JwtDecoder jwtDecoder() {
+        // Scarica le chiavi crittografiche internamente
+        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
+                .withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs")
+                .build();
 
-        return http.build();
+        // Accetta il token senza fare il controllo maniacale dell'URL dell'issuer
+        jwtDecoder.setJwtValidator(token -> org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success());
+
+        return jwtDecoder;
     }
+//    @Bean
+//    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+//        http
+//                .authorizeHttpRequests(auth -> auth
+//                        .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**").permitAll()
+//                        .anyRequest().authenticated()
+//                )
+//                .oauth2Login(oauth -> {})          // login via Keycloak
+//                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(jwtDecoder()))) // Per convalidare i token JWT
+//                .formLogin(form -> form.disable()) // disabilita login locale
+//                .httpBasic(basic -> basic.disable());
+//
+//        return http.build();
+//    }
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http
+            .authorizeHttpRequests(auth -> auth
+                    // "/" deve essere accessibile per vedere il tasto logout dopo
+                    .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**").permitAll()
+                    .anyRequest().authenticated()
+            )
+            .oauth2Login(oauth -> oauth
+                    .defaultSuccessUrl("/", true) // Importante: torna in home dopo il login
+            )
+            // --- AGGIUNGI DA QUI ---
+            .logout(logout -> logout
+                    .logoutSuccessUrl("/") // Dopo il logout torna alla home
+                    .invalidateHttpSession(true) // Distrugge la sessione dell'app
+                    .clearAuthentication(true)   // Pulisce i dati dell'utente
+                    .deleteCookies("JSESSIONID") // Cancella il cookie di Spring
+                    .permitAll()
+            )
+            // --- A QUI ---
+            .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(jwtDecoder())))
+            .formLogin(form -> form.disable())
+            .httpBasic(basic -> basic.disable());
 
-    // ---- Password Encoder ----
+    return http.build();
+}
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
