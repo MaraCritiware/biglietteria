@@ -108,14 +108,29 @@ public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
             .oauth2Login(oauth -> oauth
                     .defaultSuccessUrl("/", true) // Importante: torna in home dopo il login
             )
-            // --- AGGIUNGI DA QUI ---
             .logout(logout -> logout
-                    .logoutSuccessUrl("/") // Dopo il logout torna alla home
-                    .invalidateHttpSession(true) // Distrugge la sessione dell'app
-                    .clearAuthentication(true)   // Pulisce i dati dell'utente
-                    .deleteCookies("JSESSIONID") // Cancella il cookie di Spring
+                    .logoutSuccessHandler((request, response, authentication) -> {
+                        // L'URL di logout di Keycloak (OpenID Connect)
+                        // Sostituisci "biglietteria" con il nome del tuo realm se diverso
+                        String logoutUrl = "http://localhost/realms/biglietteria/protocol/openid-connect/logout"
+                                + "?post_logout_redirect_uri=http://localhost/"
+                                + "&client_id=biglietteria";
+
+                        response.sendRedirect(logoutUrl);
+                    })
+                    .invalidateHttpSession(true)
+                    .clearAuthentication(true)
+                    .deleteCookies("JSESSIONID")
                     .permitAll()
             )
+            // --- AGGIUNGI DA QUI ---
+//            .logout(logout -> logout
+//                    .logoutSuccessUrl("/") // Dopo il logout torna alla home
+//                    .invalidateHttpSession(true) // Distrugge la sessione dell'app
+//                    .clearAuthentication(true)   // Pulisce i dati dell'utente
+//                    .deleteCookies("JSESSIONID") // Cancella il cookie di Spring
+//                    .permitAll()
+//            )
             // --- A QUI ---
             .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(jwtDecoder())))
             .formLogin(form -> form.disable())
