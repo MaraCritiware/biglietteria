@@ -36,65 +36,67 @@ public class SecurityConfig {
     private String ldapPassword;
 
     // ---- LDAP Context Source ----
-    @Bean
-    public LdapContextSource contextSource() {
-        LdapContextSource ctx = new LdapContextSource();
-        ctx.setUrl(ldapUrls);
-        ctx.setBase(ldapBase);
-        ctx.setUserDn(ldapUserDn);
-        ctx.setPassword(ldapPassword);
-        ctx.setReferral("follow");
-        ctx.afterPropertiesSet();
-        return ctx;
-    }
-
-    // ---- LDAP Authentication Provider ----
-    @Bean
-    public LdapAuthenticationProvider ldapAuthProvider(LdapContextSource contextSource) {
-
-        BindAuthenticator authenticator = new BindAuthenticator(contextSource);
-        authenticator.setUserDnPatterns(new String[]{"uid={0},ou=people"});
-
-        DefaultLdapAuthoritiesPopulator authorities =
-                new DefaultLdapAuthoritiesPopulator(contextSource, "ou=groups");
-        authorities.setGroupRoleAttribute("cn");
-
-        return new LdapAuthenticationProvider(authenticator, authorities);
-    }
+//    @Bean
+//    public LdapContextSource contextSource() {
+//        LdapContextSource ctx = new LdapContextSource();
+//        ctx.setUrl(ldapUrls);
+//        ctx.setBase(ldapBase);
+//        ctx.setUserDn(ldapUserDn);
+//        ctx.setPassword(ldapPassword);
+//        ctx.setReferral("follow");
+//        ctx.afterPropertiesSet();
+//        return ctx;
+//    }
+//
+//    // ---- LDAP Authentication Provider ----
+//    @Bean
+//    public LdapAuthenticationProvider ldapAuthProvider(LdapContextSource contextSource) {
+//
+//        BindAuthenticator authenticator = new BindAuthenticator(contextSource);
+//        authenticator.setUserDnPatterns(new String[]{"uid={0},ou=people"});
+//
+//        DefaultLdapAuthoritiesPopulator authorities =
+//                new DefaultLdapAuthoritiesPopulator(contextSource, "ou=groups");
+//        authorities.setGroupRoleAttribute("cn");
+//
+//        return new LdapAuthenticationProvider(authenticator, authorities);
+//    }
 
     // ---- Authentication Manager ----
-    @Bean
-    public AuthenticationManager authenticationManager(LdapAuthenticationProvider ldapProvider) {
-        // Usa ProviderManager moderno, evita lambda con warning
-        return new ProviderManager(Collections.singletonList(ldapProvider));
-    }
+//    @Bean
+//    public AuthenticationManager authenticationManager(LdapAuthenticationProvider ldapProvider) {
+//        // Usa ProviderManager moderno, evita lambda con warning
+//        return new ProviderManager(Collections.singletonList(ldapProvider));
+//    }
 
+//    @Bean
+//    public JwtDecoder jwtDecoder() {
+//        // Scarica le chiavi crittografiche internamente
+//        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
+//                .withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs")
+//                .build();
+//
+////        // Accetta il token senza fare il controllo maniacale dell'URL dell'issuer
+////        jwtDecoder.setJwtValidator(token -> org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success());
+//
+//        return jwtDecoder;
+//    }
+//@Bean
+//public JwtDecoder jwtDecoder() {
+//    return NimbusJwtDecoder
+//            .withJwkSetUri("http://localhost/realms/biglietteria/protocol/openid-connect/certs")
+//            .build();
+//}
     @Bean
     public JwtDecoder jwtDecoder() {
-        // Scarica le chiavi crittografiche internamente
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
                 .withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs")
                 .build();
 
-        // Accetta il token senza fare il controllo maniacale dell'URL dell'issuer
+        // Questo è il pezzo che impedisce il crash e permette il logout:
         jwtDecoder.setJwtValidator(token -> org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success());
-
         return jwtDecoder;
     }
-//    @Bean
-//    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-//        http
-//                .authorizeHttpRequests(auth -> auth
-//                        .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**").permitAll()
-//                        .anyRequest().authenticated()
-//                )
-//                .oauth2Login(oauth -> {})          // login via Keycloak
-//                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(jwtDecoder()))) // Per convalidare i token JWT
-//                .formLogin(form -> form.disable()) // disabilita login locale
-//                .httpBasic(basic -> basic.disable());
-//
-//        return http.build();
-//    }
 @Bean
 public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
     http

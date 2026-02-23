@@ -1,6 +1,17 @@
 version: "2.4"
 
 services:
+  nginx:
+    image: nginx:alpine
+    container_name: nginx_proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - keycloak
+      - app_server
+
   vault_server:
     image: hashicorp/vault:1.15
     container_name: vault_server
@@ -34,13 +45,15 @@ services:
 #    command: ["sleep", "999999"]
     ports:
       - "8080:8080"
+    extra_hosts:
+      - "localhost:host-gateway"
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_CLOUD_VAULT_TOKEN: root
       SPRING_CLOUD_VAULT_HOST: vault_server
       SPRING_CLOUD_VAULT_PORT: 8200
       SPRING_CLOUD_VAULT_SCHEME: http
-      SPRING_CLOUD_VAULT_SSL_ENABLED: false
+      SPRING_CLOUD_VAULT_SSL_ENABLED: "false"
     depends_on:
       vault_init:
         condition: service_completed_successfully
@@ -104,23 +117,23 @@ services:
         condition: service_started
       ldap-server:
         condition: service_started
-    command: [ "start-dev" ]
+    # Abilitiamo gli header del proxy come richiesto dalla guida
+    command: [ "start-dev", "--proxy-headers", "xforwarded" ]
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: adminpwd
-
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://keycloak_db:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloakpwd
 
-      KC_HOSTNAME: keycloak
-      KC_HOSTNAME_PORT: 8081
+      # Configurazione per il proxy su localhost
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 80  # La porta su cui risponderà il tuo Proxy Nginx
       KC_HOSTNAME_STRICT: "false"
-      KC_HOSTNAME_STRICT_HTTPS: "false"
-      KC_STRICT_HTTPS: "false"
-      KC_PROXY: edge
       KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+    # Ora la porta 8081 la usiamo solo se vogliamo bypassare il proxy per debug
     ports:
       - "8081:8080"
 
