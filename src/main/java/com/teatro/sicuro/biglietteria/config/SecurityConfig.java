@@ -3,21 +3,13 @@ package com.teatro.sicuro.biglietteria.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.ldap.core.support.LdapContextSource;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
-import org.springframework.security.ldap.authentication.BindAuthenticator;
-import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-
-import java.util.Collections;
 
 @Configuration
 @EnableWebSecurity
@@ -35,58 +27,6 @@ public class SecurityConfig {
     @Value("${spring.ldap.password}")
     private String ldapPassword;
 
-    // ---- LDAP Context Source ----
-//    @Bean
-//    public LdapContextSource contextSource() {
-//        LdapContextSource ctx = new LdapContextSource();
-//        ctx.setUrl(ldapUrls);
-//        ctx.setBase(ldapBase);
-//        ctx.setUserDn(ldapUserDn);
-//        ctx.setPassword(ldapPassword);
-//        ctx.setReferral("follow");
-//        ctx.afterPropertiesSet();
-//        return ctx;
-//    }
-//
-//    // ---- LDAP Authentication Provider ----
-//    @Bean
-//    public LdapAuthenticationProvider ldapAuthProvider(LdapContextSource contextSource) {
-//
-//        BindAuthenticator authenticator = new BindAuthenticator(contextSource);
-//        authenticator.setUserDnPatterns(new String[]{"uid={0},ou=people"});
-//
-//        DefaultLdapAuthoritiesPopulator authorities =
-//                new DefaultLdapAuthoritiesPopulator(contextSource, "ou=groups");
-//        authorities.setGroupRoleAttribute("cn");
-//
-//        return new LdapAuthenticationProvider(authenticator, authorities);
-//    }
-
-    // ---- Authentication Manager ----
-//    @Bean
-//    public AuthenticationManager authenticationManager(LdapAuthenticationProvider ldapProvider) {
-//        // Usa ProviderManager moderno, evita lambda con warning
-//        return new ProviderManager(Collections.singletonList(ldapProvider));
-//    }
-
-//    @Bean
-//    public JwtDecoder jwtDecoder() {
-//        // Scarica le chiavi crittografiche internamente
-//        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
-//                .withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs")
-//                .build();
-//
-////        // Accetta il token senza fare il controllo maniacale dell'URL dell'issuer
-////        jwtDecoder.setJwtValidator(token -> org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success());
-//
-//        return jwtDecoder;
-//    }
-//@Bean
-//public JwtDecoder jwtDecoder() {
-//    return NimbusJwtDecoder
-//            .withJwkSetUri("http://localhost/realms/biglietteria/protocol/openid-connect/certs")
-//            .build();
-//}
     @Bean
     public JwtDecoder jwtDecoder() {
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
@@ -97,9 +37,9 @@ public class SecurityConfig {
         jwtDecoder.setJwtValidator(token -> org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success());
         return jwtDecoder;
     }
-@Bean
-public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-    http
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
             .authorizeHttpRequests(auth -> auth
                     // "/" deve essere accessibile per vedere il tasto logout dopo
                     .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**").permitAll()
@@ -123,20 +63,10 @@ public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
                     .deleteCookies("JSESSIONID")
                     .permitAll()
             )
-            // --- AGGIUNGI DA QUI ---
-//            .logout(logout -> logout
-//                    .logoutSuccessUrl("/") // Dopo il logout torna alla home
-//                    .invalidateHttpSession(true) // Distrugge la sessione dell'app
-//                    .clearAuthentication(true)   // Pulisce i dati dell'utente
-//                    .deleteCookies("JSESSIONID") // Cancella il cookie di Spring
-//                    .permitAll()
-//            )
-            // --- A QUI ---
             .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(jwtDecoder())))
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable());
-
-    return http.build();
+        return http.build();
 }
     @Bean
     public PasswordEncoder passwordEncoder() {
