@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Inserimento Spettacolo</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 50px; }
+        .form-card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 400px; }
+        h2 { color: #b11226; margin-top: 0; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .btn-save { background: #b11226; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-cancel { display: block; text-align: center; margin-top: 10px; color: #666; text-decoration: none; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="form-card">
+    <h2>Nuovo Spettacolo</h2>
+    <form th:action="@{/admin/salva}" th:object="${spettacolo}" method="post">
+        <div class="input-group">
+            <label>Titolo dello Spettacolo:</label>
+            <input type="text" th:field="*{titolo}" placeholder="Es: Il Lago dei Cigni" required>
+        </div>
+        <div class="input-group">
+            <label>Posti Disponibili:</label>
+            <input type="number" th:field="*{postiDisponibili}" min="1" required>
+        </div>
+        <button type="submit" class="btn-save">Salva Spettacolo</button>
+        <a th:href="@{/spettacoli}" class="btn-cancel">Annulla</a>
+    </form>
+</div>
+
+</body>
+</html>
