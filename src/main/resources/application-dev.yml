@@ -18,7 +18,8 @@ spring:
         registration:
           keycloak:
             client-id: biglietteria
-            client-secret: hzg7WbM4YS8xNeIUsLCel9MSXVp6VtWa
+#            client-secret: hzg7WbM4YS8xNeIUsLCel9MSXVp6VtWa
+            client-secret: ${keycloak.client-secret}
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
             scope: openid,profile,email

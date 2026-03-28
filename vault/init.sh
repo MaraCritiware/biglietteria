@@ -14,6 +14,7 @@ vault kv put secret/biglietteria \
     ldap.url="ldap://ldap_server:389" \
     ldap.manager-dn="cn=admin,dc=biglietteria,dc=it" \
     spring.ldap.password="ldap_manager_password" \
+    keycloak.client-secret="hzg7WbM4YS8xNeIUsLCel9MSXVp6VtWa" \
     pippo="ciao pippo"
 
 echo "Segreti statici scritti con successo!"
@@ -46,6 +47,3 @@ vault write database/roles/biglietteria-dyn \
     max_ttl="24h"
 
 echo "Role dinamica creata con successo!"
-
-    #spring.datasource.username="dev_user" \
-    #spring.datasource.password="dev_password" \
