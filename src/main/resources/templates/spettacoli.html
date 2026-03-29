@@ -1,63 +1,138 @@
+<!--&lt;!&ndash;<!DOCTYPE html>&ndash;&gt;-->
+<!--&lt;!&ndash;<html lang="it" xmlns:th="http://www.thymeleaf.org"&ndash;&gt;-->
+<!--&lt;!&ndash;      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">&ndash;&gt;-->
+<!--&lt;!&ndash;<head>&ndash;&gt;-->
+<!--&lt;!&ndash;    <meta charset="UTF-8">&ndash;&gt;-->
+<!--&lt;!&ndash;    <title>Programmazione – Teatro Aurora</title>&ndash;&gt;-->
+<!--&lt;!&ndash;    <style>&ndash;&gt;-->
+<!--&lt;!&ndash;        body {&ndash;&gt;-->
+<!--&lt;!&ndash;            margin: 0;&ndash;&gt;-->
+<!--&lt;!&ndash;            font-family: system-ui, -apple-system, sans-serif;&ndash;&gt;-->
+<!--&lt;!&ndash;            background: #f4f4f9;&ndash;&gt;-->
+<!--&lt;!&ndash;            color: #333;&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        .header {&ndash;&gt;-->
+<!--&lt;!&ndash;            background-color: #b11226;&ndash;&gt;-->
+<!--&lt;!&ndash;            color: white;&ndash;&gt;-->
+<!--&lt;!&ndash;            padding: 20px;&ndash;&gt;-->
+<!--&lt;!&ndash;            text-align: center;&ndash;&gt;-->
+<!--&lt;!&ndash;            box-shadow: 0 2px 10px rgba(0,0,0,0.1);&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        .container {&ndash;&gt;-->
+<!--&lt;!&ndash;            max-width: 1000px;&ndash;&gt;-->
+<!--&lt;!&ndash;            margin: 40px auto;&ndash;&gt;-->
+<!--&lt;!&ndash;            padding: 20px;&ndash;&gt;-->
+<!--&lt;!&ndash;            background: white;&ndash;&gt;-->
+<!--&lt;!&ndash;            border-radius: 12px;&ndash;&gt;-->
+<!--&lt;!&ndash;            box-shadow: 0 4px 20px rgba(0,0,0,0.08);&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        .admin-section {&ndash;&gt;-->
+<!--&lt;!&ndash;            background: #fff3f4;&ndash;&gt;-->
+<!--&lt;!&ndash;            border: 1px dashed #b11226;&ndash;&gt;-->
+<!--&lt;!&ndash;            padding: 15px;&ndash;&gt;-->
+<!--&lt;!&ndash;            border-radius: 10px;&ndash;&gt;-->
+<!--&lt;!&ndash;            margin-bottom: 25px;&ndash;&gt;-->
+<!--&lt;!&ndash;            display: flex;&ndash;&gt;-->
+<!--&lt;!&ndash;            justify-content: space-between;&ndash;&gt;-->
+<!--&lt;!&ndash;            align-items: center;&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        table {&ndash;&gt;-->
+<!--&lt;!&ndash;            width: 100%;&ndash;&gt;-->
+<!--&lt;!&ndash;            border-collapse: collapse;&ndash;&gt;-->
+<!--&lt;!&ndash;            margin-top: 20px;&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        th, td {&ndash;&gt;-->
+<!--&lt;!&ndash;            padding: 15px;&ndash;&gt;-->
+<!--&lt;!&ndash;            text-align: left;&ndash;&gt;-->
+<!--&lt;!&ndash;            border-bottom: 1px solid #ddd;&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        th { background-color: #f8f8f8; font-weight: 600; }&ndash;&gt;-->
+
+<!--&lt;!&ndash;        .btn {&ndash;&gt;-->
+<!--&lt;!&ndash;            padding: 10px 20px;&ndash;&gt;-->
+<!--&lt;!&ndash;            border-radius: 6px;&ndash;&gt;-->
+<!--&lt;!&ndash;            text-decoration: none;&ndash;&gt;-->
+<!--&lt;!&ndash;            font-weight: 600;&ndash;&gt;-->
+<!--&lt;!&ndash;            display: inline-block;&ndash;&gt;-->
+<!--&lt;!&ndash;            transition: 0.2s;&ndash;&gt;-->
+<!--&lt;!&ndash;            border: none;&ndash;&gt;-->
+<!--&lt;!&ndash;            cursor: pointer;&ndash;&gt;-->
+<!--&lt;!&ndash;        }&ndash;&gt;-->
+<!--&lt;!&ndash;        .btn-add { background-color: #b11226; color: white; }&ndash;&gt;-->
+<!--&lt;!&ndash;        .btn-buy { background-color: #28a745; color: white; }&ndash;&gt;-->
+<!--&lt;!&ndash;        .btn-edit { background-color: #ffc107; color: #333; margin-right: 5px; }&ndash;&gt;-->
+<!--&lt;!&ndash;        .btn-delete { background-color: #dc3545; color: white; }&ndash;&gt;-->
+<!--&lt;!&ndash;        .btn:hover { opacity: 0.8; transform: translateY(-1px); }&ndash;&gt;-->
+
+<!--&lt;!&ndash;        .logout-link { color: white; text-decoration: underline; font-size: 0.9rem; }&ndash;&gt;-->
+<!--&lt;!&ndash;    </style>&ndash;&gt;-->
+<!--&lt;!&ndash;</head>&ndash;&gt;-->
+<!--&lt;!&ndash;<body>&ndash;&gt;-->
+
+<!--&lt;!&ndash;<div class="header">&ndash;&gt;-->
+<!--&lt;!&ndash;    <h1>Teatro Aurora – Programmazione</h1>&ndash;&gt;-->
+<!--&lt;!&ndash;    <p>Benvenuto, <span th:text="${#authentication.name}">Utente</span></p>&ndash;&gt;-->
+<!--&lt;!&ndash;    <form th:action="@{/logout}" method="post" style="display: inline;">&ndash;&gt;-->
+<!--&lt;!&ndash;        <button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button>&ndash;&gt;-->
+<!--&lt;!&ndash;    </form>&ndash;&gt;-->
+<!--&lt;!&ndash;</div>&ndash;&gt;-->
+
+<!--&lt;!&ndash;<div class="container">&ndash;&gt;-->
+
+<!--&lt;!&ndash;    <div sec:authorize="hasRole('admin')" class="admin-section">&ndash;&gt;-->
+<!--&lt;!&ndash;        <span style="font-weight: bold; color: #b11226;">Pannello Amministratore</span>&ndash;&gt;-->
+<!--&lt;!&ndash;        <a th:href="@{/admin/nuovo-spettacolo}" class="btn btn-add">+ Aggiungi Spettacolo</a>&ndash;&gt;-->
+<!--&lt;!&ndash;    </div>&ndash;&gt;-->
+
+<!--&lt;!&ndash;    <table>&ndash;&gt;-->
+<!--&lt;!&ndash;        <thead>&ndash;&gt;-->
+<!--&lt;!&ndash;        <tr>&ndash;&gt;-->
+<!--&lt;!&ndash;            <th>Titolo Spettacolo</th>&ndash;&gt;-->
+<!--&lt;!&ndash;            <th>Posti</th>&ndash;&gt;-->
+<!--&lt;!&ndash;            <th>Azioni</th>&ndash;&gt;-->
+<!--&lt;!&ndash;        </tr>&ndash;&gt;-->
+<!--&lt;!&ndash;        </thead>&ndash;&gt;-->
+<!--&lt;!&ndash;        <tbody>&ndash;&gt;-->
+<!--&lt;!&ndash;        <tr th:each="spettacolo : ${listaSpettacoli}">&ndash;&gt;-->
+<!--&lt;!&ndash;            <td th:text="${spettacolo.titolo}"></td>&ndash;&gt;-->
+<!--&lt;!&ndash;            <td th:text="${spettacolo.postiDisponibili}"></td>&ndash;&gt;-->
+<!--&lt;!&ndash;            <td>&ndash;&gt;-->
+<!--&lt;!&ndash;                <div sec:authorize="!hasRole('admin')">&ndash;&gt;-->
+<!--&lt;!&ndash;                    <a th:href="@{/utente/compra/{id}(id=${spettacolo.id})}" class="btn btn-buy">Acquista</a>&ndash;&gt;-->
+<!--&lt;!&ndash;                </div>&ndash;&gt;-->
+
+<!--&lt;!&ndash;                <div sec:authorize="hasRole('admin')">&ndash;&gt;-->
+<!--&lt;!&ndash;                    <a th:href="@{/admin/modifica/{id}(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>&ndash;&gt;-->
+<!--&lt;!&ndash;                    <a th:href="@{/admin/elimina/{id}(id=${spettacolo.id})}" class="btn btn-delete">Elimina</a>&ndash;&gt;-->
+<!--&lt;!&ndash;                </div>&ndash;&gt;-->
+<!--&lt;!&ndash;            </td>&ndash;&gt;-->
+<!--&lt;!&ndash;        </tr>&ndash;&gt;-->
+<!--&lt;!&ndash;        <tr th:if="${#lists.isEmpty(listaSpettacoli)}">&ndash;&gt;-->
+<!--&lt;!&ndash;            <td colspan="3" style="text-align: center; color: #888;">Nessuno spettacolo in programma al momento.</td>&ndash;&gt;-->
+<!--&lt;!&ndash;        </tr>&ndash;&gt;-->
+<!--&lt;!&ndash;        </tbody>&ndash;&gt;-->
+<!--&lt;!&ndash;    </table>&ndash;&gt;-->
+<!--&lt;!&ndash;</div>&ndash;&gt;-->
+
+<!--&lt;!&ndash;</body>&ndash;&gt;-->
+<!--&lt;!&ndash;</html>&ndash;&gt;-->
 <!--<!DOCTYPE html>-->
-<!--<html lang="it" xmlns:th="http://www.thymeleaf.org"-->
-<!--      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">-->
+<!--<html lang="it"-->
+<!--      xmlns:th="http://www.thymeleaf.org"-->
+<!--      xmlns:sec="https://www.thymeleaf.org/extras/spring-security">-->
 <!--<head>-->
 <!--    <meta charset="UTF-8">-->
 <!--    <title>Programmazione – Teatro Aurora</title>-->
 <!--    <style>-->
-<!--        body {-->
-<!--            margin: 0;-->
-<!--            font-family: system-ui, -apple-system, sans-serif;-->
-<!--            background: #f4f4f9;-->
-<!--            color: #333;-->
-<!--        }-->
-<!--        .header {-->
-<!--            background-color: #b11226;-->
-<!--            color: white;-->
-<!--            padding: 20px;-->
-<!--            text-align: center;-->
-<!--            box-shadow: 0 2px 10px rgba(0,0,0,0.1);-->
-<!--        }-->
-<!--        .container {-->
-<!--            max-width: 1000px;-->
-<!--            margin: 40px auto;-->
-<!--            padding: 20px;-->
-<!--            background: white;-->
-<!--            border-radius: 12px;-->
-<!--            box-shadow: 0 4px 20px rgba(0,0,0,0.08);-->
-<!--        }-->
-<!--        .admin-section {-->
-<!--            background: #fff3f4;-->
-<!--            border: 1px dashed #b11226;-->
-<!--            padding: 15px;-->
-<!--            border-radius: 10px;-->
-<!--            margin-bottom: 25px;-->
-<!--            display: flex;-->
-<!--            justify-content: space-between;-->
-<!--            align-items: center;-->
-<!--        }-->
-<!--        table {-->
-<!--            width: 100%;-->
-<!--            border-collapse: collapse;-->
-<!--            margin-top: 20px;-->
-<!--        }-->
-<!--        th, td {-->
-<!--            padding: 15px;-->
-<!--            text-align: left;-->
-<!--            border-bottom: 1px solid #ddd;-->
-<!--        }-->
+<!--        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }-->
+<!--        .header { background-color: #b11226; color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }-->
+<!--        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }-->
+<!--        .admin-section { background: #fff3f4; border: 1px dashed #b11226; padding: 15px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }-->
+<!--        table { width: 100%; border-collapse: collapse; margin-top: 20px; }-->
+<!--        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }-->
 <!--        th { background-color: #f8f8f8; font-weight: 600; }-->
 
-<!--        .btn {-->
-<!--            padding: 10px 20px;-->
-<!--            border-radius: 6px;-->
-<!--            text-decoration: none;-->
-<!--            font-weight: 600;-->
-<!--            display: inline-block;-->
-<!--            transition: 0.2s;-->
-<!--            border: none;-->
-<!--            cursor: pointer;-->
-<!--        }-->
+<!--        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; transition: 0.2s; border: none; cursor: pointer; }-->
 <!--        .btn-add { background-color: #b11226; color: white; }-->
 <!--        .btn-buy { background-color: #28a745; color: white; }-->
 <!--        .btn-edit { background-color: #ffc107; color: #333; margin-right: 5px; }-->
@@ -71,7 +146,17 @@
 
 <!--<div class="header">-->
 <!--    <h1>Teatro Aurora – Programmazione</h1>-->
-<!--    <p>Benvenuto, <span th:text="${#authentication.name}">Utente</span></p>-->
+
+<!--    &lt;!&ndash; Mostra un nome "umano" dal token (claim 'name'); fallback su #authentication.name &ndash;&gt;-->
+<!--    <p>-->
+<!--        Benvenuto,-->
+<!--        <span th:text="${#authentication.principal != null && #authentication.principal.claims != null && #authentication.principal.claims['name'] != null-->
+<!--                        ? #authentication.principal.claims['name']-->
+<!--                        : #authentication.name}">-->
+<!--            Utente-->
+<!--        </span>-->
+<!--    </p>-->
+
 <!--    <form th:action="@{/logout}" method="post" style="display: inline;">-->
 <!--        <button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button>-->
 <!--    </form>-->
@@ -79,6 +164,7 @@
 
 <!--<div class="container">-->
 
+<!--    &lt;!&ndash; ✅ ADMIN: usa hasRole('admin') perché le tue authority sono ROLE_admin &ndash;&gt;-->
 <!--    <div sec:authorize="hasRole('admin')" class="admin-section">-->
 <!--        <span style="font-weight: bold; color: #b11226;">Pannello Amministratore</span>-->
 <!--        <a th:href="@{/admin/nuovo-spettacolo}" class="btn btn-add">+ Aggiungi Spettacolo</a>-->
@@ -92,118 +178,163 @@
 <!--            <th>Azioni</th>-->
 <!--        </tr>-->
 <!--        </thead>-->
+
 <!--        <tbody>-->
 <!--        <tr th:each="spettacolo : ${listaSpettacoli}">-->
-<!--            <td th:text="${spettacolo.titolo}"></td>-->
-<!--            <td th:text="${spettacolo.postiDisponibili}"></td>-->
+<!--            <td th:text="${spettacolo.titolo}">Titolo</td>-->
+<!--            <td th:text="${spettacolo.postiDisponibili}">0</td>-->
 <!--            <td>-->
+<!--                &lt;!&ndash; UTENTE NON-ADMIN: vede Acquista &ndash;&gt;-->
 <!--                <div sec:authorize="!hasRole('admin')">-->
 <!--                    <a th:href="@{/utente/compra/{id}(id=${spettacolo.id})}" class="btn btn-buy">Acquista</a>-->
 <!--                </div>-->
 
+<!--                &lt;!&ndash; ADMIN: vede Modifica/Elimina &ndash;&gt;-->
 <!--                <div sec:authorize="hasRole('admin')">-->
 <!--                    <a th:href="@{/admin/modifica/{id}(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>-->
 <!--                    <a th:href="@{/admin/elimina/{id}(id=${spettacolo.id})}" class="btn btn-delete">Elimina</a>-->
 <!--                </div>-->
 <!--            </td>-->
 <!--        </tr>-->
+
 <!--        <tr th:if="${#lists.isEmpty(listaSpettacoli)}">-->
 <!--            <td colspan="3" style="text-align: center; color: #888;">Nessuno spettacolo in programma al momento.</td>-->
 <!--        </tr>-->
 <!--        </tbody>-->
 <!--    </table>-->
+
 <!--</div>-->
 
 <!--</body>-->
 <!--</html>-->
 <!DOCTYPE html>
-<html lang="it"
-      xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Programmazione – Teatro Aurora</title>
+    <title>Programmazione – Teatro Sicuro</title>
     <style>
         body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
         .header { background-color: #b11226; color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
         .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-        .admin-section { background: #fff3f4; border: 1px dashed #b11226; padding: 15px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        .admin-section, .abbonamento-section { background: #fff3f4; border: 1px dashed #b11226; padding: 15px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        .abbonamento-section { background: #e8f5e9; border-color: #28a745; }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
         th { background-color: #f8f8f8; font-weight: 600; }
-
+        .spettacolo-row { cursor: pointer; }
+        .spettacolo-row:hover { background-color: #fafafa; }
+        .settori-details { display: none; }
+        .settori-details td { background-color: #f9f9f9; }
+        .settori-table { width: 95%; margin: 15px auto; border: 1px solid #e0e0e0; }
+        .price-original { text-decoration: line-through; color: #999; margin-right: 8px; }
+        .price-discounted { font-weight: bold; color: #28a745; }
         .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; transition: 0.2s; border: none; cursor: pointer; }
-        .btn-add { background-color: #b11226; color: white; }
+        .btn-add, .btn-abbonati { background-color: #b11226; color: white; }
         .btn-buy { background-color: #28a745; color: white; }
         .btn-edit { background-color: #ffc107; color: #333; margin-right: 5px; }
         .btn-delete { background-color: #dc3545; color: white; }
-        .btn:hover { opacity: 0.8; transform: translateY(-1px); }
-
+        .btn:hover { opacity: 0.8; }
         .logout-link { color: white; text-decoration: underline; font-size: 0.9rem; }
     </style>
 </head>
 <body>
 
 <div class="header">
-    <h1>Teatro Aurora – Programmazione</h1>
-
-    <!-- Mostra un nome "umano" dal token (claim 'name'); fallback su #authentication.name -->
-    <p>
-        Benvenuto,
-        <span th:text="${#authentication.principal != null && #authentication.principal.claims != null && #authentication.principal.claims['name'] != null
-                        ? #authentication.principal.claims['name']
-                        : #authentication.name}">
-            Utente
-        </span>
-    </p>
-
-    <form th:action="@{/logout}" method="post" style="display: inline;">
-        <button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button>
-    </form>
+    <h1>Teatro Sicuro – Programmazione</h1>
+    <p>Benvenuto, <span th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</span></p>
+    <form th:action="@{/logout}" method="post" style="display: inline;"><button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button></form>
 </div>
 
 <div class="container">
 
-    <!-- ✅ ADMIN: usa hasRole('admin') perché le tue authority sono ROLE_admin -->
+    <!-- Sezione per Admin -->
     <div sec:authorize="hasRole('admin')" class="admin-section">
         <span style="font-weight: bold; color: #b11226;">Pannello Amministratore</span>
         <a th:href="@{/admin/nuovo-spettacolo}" class="btn btn-add">+ Aggiungi Spettacolo</a>
+    </div>
+
+    <!-- Sezione per Utente Standard: pulsante per diventare abbonato -->
+    <div sec:authorize="hasRole('utente_standard')" class="abbonamento-section">
+        <span>Passa a un piano superiore! Diventa abbonato per avere sconti esclusivi.</span>
+        <form th:action="@{/utente/abbonati}" method="post">
+            <button type="submit" class="btn btn-abbonati">Diventa Abbonato Ora</button>
+        </form>
+    </div>
+
+    <!-- Sezione per Utente Abbonato: messaggio di benvenuto -->
+    <div sec:authorize="hasRole('utente_abbonato')" class="abbonamento-section">
+        <span>🎉 Congratulazioni! Sei un utente abbonato e hai diritto al 5% di sconto su tutti i biglietti.</span>
     </div>
 
     <table>
         <thead>
         <tr>
             <th>Titolo Spettacolo</th>
-            <th>Posti</th>
+            <th>Posti Totali</th>
             <th>Azioni</th>
         </tr>
         </thead>
-
-        <tbody>
-        <tr th:each="spettacolo : ${listaSpettacoli}">
+        <tbody th:each="spettacolo : ${listaSpettacoli}">
+        <!-- Riga principale dello spettacolo, cliccabile -->
+        <tr class="spettacolo-row" th:onclick="'toggleSettori(' + ${spettacolo.id} + ')'">
             <td th:text="${spettacolo.titolo}">Titolo</td>
-            <td th:text="${spettacolo.postiDisponibili}">0</td>
+            <td th:text="${spettacolo.getPostiDisponibili()}">0</td>
             <td>
-                <!-- UTENTE NON-ADMIN: vede Acquista -->
                 <div sec:authorize="!hasRole('admin')">
-                    <a th:href="@{/utente/compra/{id}(id=${spettacolo.id})}" class="btn btn-buy">Acquista</a>
+                    <span>Dettagli</span>
                 </div>
-
-                <!-- ADMIN: vede Modifica/Elimina -->
                 <div sec:authorize="hasRole('admin')">
                     <a th:href="@{/admin/modifica/{id}(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>
                     <a th:href="@{/admin/elimina/{id}(id=${spettacolo.id})}" class="btn btn-delete">Elimina</a>
                 </div>
             </td>
         </tr>
-
-        <tr th:if="${#lists.isEmpty(listaSpettacoli)}">
-            <td colspan="3" style="text-align: center; color: #888;">Nessuno spettacolo in programma al momento.</td>
+        <!-- Riga nascosta con i dettagli dei settori -->
+        <tr class="settori-details" th:id="'settori-' + ${spettacolo.id}">
+            <td colspan="3">
+                <table class="settori-table">
+                    <thead>
+                    <tr><th>Settore</th><th>Posti</th><th>Prezzo</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="settore : ${spettacolo.settori}">
+                        <td th:text="${settore.nome}">Platea</td>
+                        <td th:text="${settore.postiTotali}">100</td>
+                        <td>
+                            <!-- Logica per lo sconto -->
+                            <div sec:authorize="!hasRole('utente_abbonato')">
+                                <span th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>
+                            </div>
+                            <div sec:authorize="hasRole('utente_abbonato')">
+                                <span class="price-original" th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>
+                                <span class="price-discounted" th:text="${#numbers.formatCurrency(settore.prezzoBase * 0.95)}">€47.50</span>
+                            </div>
+                        </td>
+                        <td>
+                            <a th:href="@{/utente/compra/{id}(id=${settore.id})}" class="btn btn-buy">Acquista</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </td>
         </tr>
         </tbody>
+        <tbody th:if="${#lists.isEmpty(listaSpettacoli)}">
+        <tr><td colspan="3" style="text-align: center; color: #888;">Nessuno spettacolo in programma.</td></tr>
+        </tbody>
     </table>
-
 </div>
+
+<script>
+    function toggleSettori(spettacoloId) {
+        const dettagli = document.getElementById('settori-' + spettacoloId);
+        if (dettagli.style.display === 'table-row') {
+            dettagli.style.display = 'none';
+        } else {
+            dettagli.style.display = 'table-row';
+        }
+    }
+</script>
 
 </body>
 </html>

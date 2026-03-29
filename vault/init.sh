@@ -15,7 +15,11 @@ vault kv put secret/biglietteria \
     ldap.manager-dn="cn=admin,dc=biglietteria,dc=it" \
     spring.ldap.password="ldap_manager_password" \
     keycloak.client-secret="hzg7WbM4YS8xNeIUsLCel9MSXVp6VtWa" \
-    pippo="ciao pippo"
+    pippo="ciao pippo"\
+    keycloak.admin.server-url="http://keycloak:8080" \
+    keycloak.admin.realm="biglietteria" \
+    keycloak.admin.client-id="biglietteria-admin-cli" \
+    keycloak.admin.client-secret="zf84nhMDvosPS2iW6dXz3yHCA5TjxW1e"
 
 echo "Segreti statici scritti con successo!"
 

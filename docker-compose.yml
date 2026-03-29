@@ -129,7 +129,7 @@ services:
       ldap-server:
         condition: service_started
     # Abilitiamo gli header del proxy come richiesto dalla guida
-    command: [ "start-dev", "--proxy-headers", "xforwarded" ]
+    command: [ "start-dev" ]
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: adminpwd
@@ -144,7 +144,7 @@ services:
       KC_HOSTNAME_STRICT: "false"
       KC_HTTP_ENABLED: "true"
       KC_PROXY: edge
-      KC_PROXY_HEADERS: xforwarded
+#      KC_PROXY_HEADERS: xforwarded
     # Ora la porta 8081 la usiamo solo se vogliamo bypassare il proxy per debug
     ports:
       - "8081:8080"

@@ -1,17 +1,61 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="it" xmlns:th="http://www.thymeleaf.org">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <title>Inserimento Spettacolo</title>-->
+<!--    <style>-->
+<!--        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 50px; }-->
+<!--        .form-card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 400px; }-->
+<!--        h2 { color: #b11226; margin-top: 0; }-->
+<!--        .input-group { margin-bottom: 15px; }-->
+<!--        label { display: block; margin-bottom: 5px; font-weight: bold; }-->
+<!--        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }-->
+<!--        .btn-save { background: #b11226; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; }-->
+<!--        .btn-cancel { display: block; text-align: center; margin-top: 10px; color: #666; text-decoration: none; font-size: 0.9rem; }-->
+<!--    </style>-->
+<!--</head>-->
+<!--<body>-->
+
+<!--<div class="form-card">-->
+<!--    <h2>Nuovo Spettacolo</h2>-->
+<!--    <form th:action="@{/admin/salva}" th:object="${spettacolo}" method="post">-->
+<!--        <div class="input-group">-->
+<!--            <label>Titolo dello Spettacolo:</label>-->
+<!--            <input type="text" th:field="*{titolo}" placeholder="Es: Il Lago dei Cigni" required>-->
+<!--        </div>-->
+<!--        <div class="input-group">-->
+<!--            <label>Posti Disponibili:</label>-->
+<!--            <input type="number" th:field="*{postiDisponibili}" min="1" required>-->
+<!--        </div>-->
+<!--        <button type="submit" class="btn-save">Salva Spettacolo</button>-->
+<!--        <a th:href="@{/spettacoli}" class="btn-cancel">Annulla</a>-->
+<!--    </form>-->
+<!--</div>-->
+
+<!--</body>-->
+<!--</html>-->
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Inserimento Spettacolo</title>
+    <title>Gestione Spettacolo</title>
     <style>
-        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 50px; }
-        .form-card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 400px; }
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 40px; }
+        .form-card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px
+        20px rgba(0,0,0,0.1); width: 600px; }
         h2 { color: #b11226; margin-top: 0; }
         .input-group { margin-bottom: 15px; }
         label { display: block; margin-bottom: 5px; font-weight: bold; }
         input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        .btn-save { background: #b11226; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        .btn-cancel { display: block; text-align: center; margin-top: 10px; color: #666; text-decoration: none; font-size: 0.9rem; }
+        .btn { padding: 12px 20px; border-radius: 5px; text-decoration: none; font-weight: bold; cursor: pointer; border: none; display: inline-block; text-align: center; }
+        .btn-save { background: #b11226; color: white; width: 100%; }
+        .btn-cancel { margin-top: 10px; color: #666; width: 100%; }
+        .settore-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .settore-row input { flex-grow: 1; }
+        .btn-remove { background: #dc3545; color: white; padding: 5px 10px; font-size: 0.8rem; }
+        .btn-add { background: #28a745; color: white; margin-top: 10px; }
+        fieldset { border: 1px solid #ddd; border-radius: 5px; padding: 15px; margin-top: 20px; }
+        legend { font-weight: bold; color: #333; }
     </style>
 </head>
 <body>
@@ -19,18 +63,58 @@
 <div class="form-card">
     <h2>Nuovo Spettacolo</h2>
     <form th:action="@{/admin/salva}" th:object="${spettacolo}" method="post">
+
         <div class="input-group">
-            <label>Titolo dello Spettacolo:</label>
-            <input type="text" th:field="*{titolo}" placeholder="Es: Il Lago dei Cigni" required>
+            <label for="titolo">Titolo dello Spettacolo:</label>
+            <input type="text" id="titolo" th:field="*{titolo}" placeholder="Es: Il Lago dei Cigni" required>
         </div>
-        <div class="input-group">
-            <label>Posti Disponibili:</label>
-            <input type="number" th:field="*{postiDisponibili}" min="1" required>
-        </div>
-        <button type="submit" class="btn-save">Salva Spettacolo</button>
-        <a th:href="@{/spettacoli}" class="btn-cancel">Annulla</a>
+
+        <fieldset>
+            <legend>Settori</legend>
+            <div id="settori-container">
+                <!-- Thymeleaf ciclerà qui per mostrare i settori esistenti (in caso di modifica) o il primo settore vuoto -->
+                <div th:each="settore, iterStat : *{settori}" class="settore-row">
+                    <input type="text" th:field="*{settori[__${iterStat.index}__].nome}" placeholder="Nome settore (es. Platea)" required />
+                    <input type="number" th:field="*{settori[__${iterStat.index}__].postiTotali}" placeholder="Posti" min="1" required />
+                    <input type="number" th:field="*{settori[__${iterStat.index}__].prezzoBase}" placeholder="Prezzo (€)" step="0.01" min="0" required />
+                    <button type="button" class="btn btn-remove" onclick="removeSettore(this)">Rimuovi</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-add" onclick="addSettore()">+ Aggiungi Settore</button>
+        </fieldset>
+
+        <br>
+        <button type="submit" class="btn btn-save">Salva Spettacolo</button>
+        <a th:href="@{/spettacoli}" class="btn btn-cancel">Annulla</a>
     </form>
 </div>
+
+<script>
+    let settoreIndex = document.querySelectorAll('.settore-row').length;
+
+    function addSettore() {
+        const container = document.getElementById('settori-container');
+        const newRow = document.createElement('div');
+        newRow.classList.add('settore-row');
+        newRow.innerHTML = `
+            <input type="text" name="settori[${settoreIndex}].nome" placeholder="Nome settore" required />
+            <input type="number" name="settori[${settoreIndex}].postiTotali" placeholder="Posti" min="1" required />
+            <input type="number" name="settori[${settoreIndex}].prezzoBase" placeholder="Prezzo (€)" step="0.01" min="0" required />
+            <button type="button" class="btn btn-remove" onclick="removeSettore(this)">Rimuovi</button>
+        `;
+        container.appendChild(newRow);
+        settoreIndex++;
+    }
+
+    function removeSettore(button) {
+        // Non rimuovere l'ultimo settore
+        if (document.querySelectorAll('.settore-row').length > 1) {
+            button.parentElement.remove();
+        } else {
+            alert("Deve esserci almeno un settore.");
+        }
+    }
+</script>
 
 </body>
 </html>

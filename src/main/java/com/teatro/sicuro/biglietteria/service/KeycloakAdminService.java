@@ -47,7 +47,7 @@ public class KeycloakAdminService {
 
         // 4. Cerca i ruoli che ci interessano nel realm di Keycloak
         RoleRepresentation abbonatoRole = kc.realm(realm).roles().get("utente_abbonato").toRepresentation();
-        RoleRepresentation standardRole = kc.realm(realm).roles().get("utente_standard").toRepresentation();
+        RoleRepresentation standardRole = kc.realm(realm).roles().get("utente_base").toRepresentation();
 
         // 5. Assegna il nuovo ruolo "abbonato" all'utente
         kc.realm(realm).users().get(userId).roles().realmLevel().add(List.of(abbonatoRole));
