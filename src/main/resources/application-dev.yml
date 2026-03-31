@@ -73,7 +73,7 @@ keycloak:
   admin:
     server-url: http://keycloak:8080
     realm: biglietteria
-    client-id: admin-cli # O il client che hai configurato per l'amministrazione
+    client-id: biglietteria-admin-cli # O il client che hai configurato per l'amministrazione
     client-secret: ${keycloak.admin-client-secret} # Assumendo che il segreto sia in Vault
 
 # Configurazione del Logging di base

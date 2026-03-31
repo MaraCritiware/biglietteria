@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.teatro.sicuro.biglietteria.model.Settore;
 import com.teatro.sicuro.biglietteria.model.Spettacolo;
@@ -39,21 +40,34 @@ public class WebController {
         return "index";
     }
 
-    @GetMapping("/spettacoli")
-    public String listaSpettacoli(Model model) {
-        model.addAttribute("listaSpettacoli", spettacoloRepository.findAll());
-        return "spettacoli";
-    }
+//    @GetMapping("/spettacoli")
+//    public String listaSpettacoli(Model model) {
+//        model.addAttribute("listaSpettacoli", spettacoloRepository.findAll());
+//        return "spettacoli";
+//    }
 
     // MOSTRA IL FORM (Solo Admin)
-    @GetMapping("/admin/nuovo-spettacolo")
-    public String nuovoSpettacolo(Model model) {
-        Spettacolo spettacolo = new Spettacolo();
-        // Aggiungiamo un settore vuoto di default per inizializzare il form
-        spettacolo.addSettore(new Settore());
-        model.addAttribute("spettacolo", spettacolo);
-        return "form-spettacolo";
+//    @GetMapping("/admin/nuovo-spettacolo")
+//    public String nuovoSpettacolo(Model model) {
+//        Spettacolo spettacolo = new Spettacolo();
+//        // Aggiungiamo un settore vuoto di default per inizializzare il form
+//        spettacolo.addSettore(new Settore());
+//        model.addAttribute("spettacolo", spettacolo);
+//        return "form-spettacolo";
+//
+//    }
 
+    @GetMapping("/spettacoli")
+    public String listaSpettacoli(Model model, Authentication authentication) {
+            model.addAttribute("listaSpettacoli", spettacoloRepository.findAll());
+            // Aggiungiamo i ruoli al modello per il debug
+            if (authentication != null && authentication.isAuthenticated()) {
+                List<String> authorities = authentication.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .collect(Collectors.toList());
+                model.addAttribute("userRoles", authorities);
+            }
+            return "spettacoli";
     }
 
     // SALVA NEL DB (Solo Admin)
@@ -80,7 +94,7 @@ public class WebController {
             // 2. Aggiungi il nuovo ruolo
             updatedAuthorities.add(new SimpleGrantedAuthority("ROLE_utente_abbonato"));
             // 3. Rimuovi il vecchio ruolo (opzionale ma pulito)
-            updatedAuthorities.removeIf(auth -> auth.getAuthority().equals("ROLE_utente_standard"));
+            updatedAuthorities.removeIf(auth -> auth.getAuthority().equals("ROLE_utente_base"));
 
             // 4. Crea una nuova autenticazione con i ruoli aggiornati
             Authentication newAuth = new OAuth2AuthenticationToken(
