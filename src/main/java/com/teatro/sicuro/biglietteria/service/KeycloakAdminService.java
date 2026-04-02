@@ -66,7 +66,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class KeycloakAdminService {
@@ -142,6 +141,25 @@ public class KeycloakAdminService {
             System.out.println("Rimosso ruolo 'utente_base' dall'utente: " + userId);
         } else {
             System.out.println("L'utente " + userId + " non possiede il ruolo 'utente_base'. Salto la rimozione.");
+        }
+    }
+
+    public void demoteUserFromAbbonato(String userId) {
+        Keycloak kc = getKeycloakInstance();
+
+        RoleRepresentation abbonatoRole = getRealmRole("utente_abbonato")
+                .orElseThrow(() -> new RuntimeException("Ruolo 'utente_abbonato' non trovato. Impossibile declassare l'utente."));
+
+        // Rimuove il ruolo 'utente_abbonato' se presente
+        List<RoleRepresentation> currentUserRoles = kc.realm(realm).users().get(userId).roles().realmLevel().listEffective();
+        boolean hasAbbonatoRole = currentUserRoles.stream()
+                .anyMatch(role -> role.getName().equals(abbonatoRole.getName()));
+
+        if (hasAbbonatoRole) {
+            kc.realm(realm).users().get(userId).roles().realmLevel().remove(List.of(abbonatoRole));
+            System.out.println("Rimosso ruolo 'utente_abbonato' dall'utente: " + userId);
+        } else {
+            System.out.println("L'utente " + userId + " non possiede il ruolo 'utente_abbonato'.");
         }
     }
 }

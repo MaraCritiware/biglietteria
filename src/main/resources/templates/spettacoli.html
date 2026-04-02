@@ -1,67 +1,227 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="it" xmlns:th="http://www.thymeleaf.org">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <title>Programmazione – Teatro Sicuro</title>-->
+<!--    <style>-->
+<!--        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }-->
+<!--        .header { background-color: #b11226; color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }-->
+<!--        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }-->
+<!--        .admin-section, .abbonamento-section { background: #fff3f4; border: 1px dashed #b11226; padding: 15px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }-->
+<!--        .abbonamento-section { background: #e8f5e9; border-color: #28a745; }-->
+<!--        table { width: 100%; border-collapse: collapse; margin-top: 20px; }-->
+<!--        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }-->
+<!--        th { background-color: #f8f8f8; font-weight: 600; }-->
+<!--        .spettacolo-row { cursor: pointer; }-->
+<!--        .spettacolo-row:hover { background-color: #fafafa; }-->
+<!--        .settori-details { display: none; }-->
+<!--        .settori-details td { background-color: #f9f9f9; }-->
+<!--        .settori-table { width: 95%; margin: 15px auto; border: 1px solid #e0e0e0; }-->
+<!--        .price-original { text-decoration: line-through; color: #999; margin-right: 8px; }-->
+<!--        .price-discounted { font-weight: bold; color: #28a745; }-->
+<!--        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; transition: 0.2s; border: none; cursor: pointer; }-->
+<!--        .btn-add, .btn-abbonati { background-color: #b11226; color: white; }-->
+<!--        .btn-buy { background-color: #28a745; color: white; }-->
+<!--        .btn-edit { background-color: #ffc107; color: #333; margin-right: 5px; }-->
+<!--        .btn-delete { background-color: #dc3545; color: white; }-->
+<!--        .btn:hover { opacity: 0.8; }-->
+<!--        .logout-link { color: white; text-decoration: underline; font-size: 0.9rem; }-->
+<!--    </style>-->
+<!--</head>-->
+<!--<body>-->
+
+<!--<div class="header">-->
+<!--    <h1>Teatro Sicuro – Programmazione</h1>-->
+<!--    &lt;!&ndash; Mostra il nome solo se l'utente è autenticato &ndash;&gt;-->
+<!--    <div th:if="${effectiveRole != 'none'}">-->
+<!--        <p>Benvenuto, <span th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</span></p>-->
+<!--        <form th:action="@{/logout}" method="post" style="display: inline;"><button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button></form>-->
+<!--    </div>-->
+<!--</div>-->
+
+<!--<div class="container">-->
+
+<!--    &lt;!&ndash; Riga di debug per il ruolo effettivo &ndash;&gt;-->
+<!--    <p style="background: lightblue; padding: 10px; border: 1px solid black; font-weight: bold;">-->
+<!--        RUOLO EFFETTIVO: <span th:text="${effectiveRole}"></span>-->
+<!--    </p>-->
+
+<!--    &lt;!&ndash; Sezione per Admin &ndash;&gt;-->
+<!--    <div th:if="${effectiveRole == 'admin'}" class="admin-section">-->
+<!--        <span style="font-weight: bold; color: #b11226;">Pannello Amministratore</span>-->
+<!--        <a th:href="@{/admin/nuovo-spettacolo}" class="btn btn-add">+ Aggiungi Spettacolo</a>-->
+<!--    </div>-->
+
+<!--    &lt;!&ndash; Sezione per Utente Standard: pulsante per diventare abbonato &ndash;&gt;-->
+<!--    <div th:if="${effectiveRole == 'utente_base'}" class="abbonamento-section">-->
+<!--        <span>Passa a un piano superiore! Diventa abbonato per avere sconti esclusivi.</span>-->
+<!--        <form th:action="@{/utente/abbonati}" method="post">-->
+<!--            <button type="submit" class="btn btn-abbonati">Diventa Abbonato Ora</button>-->
+<!--        </form>-->
+<!--    </div>-->
+
+<!--    &lt;!&ndash; Sezione per Utente Abbonato: messaggio di benvenuto &ndash;&gt;-->
+<!--    <div th:if="${effectiveRole == 'utente_abbonato'}" class="abbonamento-section">-->
+<!--        <span>🎉 Congratulazioni! Sei un utente abbonato e hai diritto al 5% di sconto su tutti i biglietti.</span>-->
+<!--    </div>-->
+
+<!--    <table>-->
+<!--        <thead>-->
+<!--        <tr>-->
+<!--            <th>Titolo Spettacolo</th>-->
+<!--            <th>Posti Totali</th>-->
+<!--            <th>Azioni</th>-->
+<!--        </tr>-->
+<!--        </thead>-->
+<!--        <tbody th:each="spettacolo : ${listaSpettacoli}">-->
+<!--        <tr class="spettacolo-row" th:onclick="'toggleSettori(' + ${spettacolo.id} + ')'">-->
+<!--            <td th:text="${spettacolo.titolo}">Titolo</td>-->
+<!--            <td th:text="${spettacolo.getPostiDisponibili()}">0</td>-->
+<!--            <td>-->
+<!--                &lt;!&ndash; Azioni per Admin &ndash;&gt;-->
+<!--                <div th:if="${effectiveRole == 'admin'}">-->
+<!--                    <a th:href="@{/admin/modifica/{id}(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>-->
+<!--                    <a th:href="@{/admin/elimina/{id}(id=${spettacolo.id})}" class="btn btn-delete">Elimina</a>-->
+<!--                </div>-->
+<!--                &lt;!&ndash; Testo per altri utenti &ndash;&gt;-->
+<!--                <div th:if="${effectiveRole != 'admin'}">-->
+<!--                    <span>Dettagli</span>-->
+<!--                </div>-->
+<!--            </td>-->
+<!--        </tr>-->
+<!--        <tr class="settori-details" th:id="'settori-' + ${spettacolo.id}">-->
+<!--            <td colspan="3">-->
+<!--                <table class="settori-table">-->
+<!--                    <thead>-->
+<!--                    <tr><th>Settore</th><th>Posti</th><th>Prezzo</th><th></th></tr>-->
+<!--                    </thead>-->
+<!--                    <tbody>-->
+<!--                    <tr th:each="settore : ${spettacolo.settori}">-->
+<!--                        <td th:text="${settore.nome}">Platea</td>-->
+<!--                        <td th:text="${settore.postiTotali}">100</td>-->
+<!--                        <td>-->
+<!--                            &lt;!&ndash; Prezzo scontato per abbonati &ndash;&gt;-->
+<!--                            <div th:if="${effectiveRole == 'utente_abbonato'}">-->
+<!--                                <span class="price-original" th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>-->
+<!--                                <span class="price-discounted" th:text="${#numbers.formatCurrency(settore.prezzoBase * 0.95)}">€47.50</span>-->
+<!--                            </div>-->
+<!--                            &lt;!&ndash; Prezzo pieno per tutti gli altri &ndash;&gt;-->
+<!--                            <div th:if="${effectiveRole != 'utente_abbonato'}">-->
+<!--                                <span th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>-->
+<!--                            </div>-->
+<!--                        </td>-->
+<!--                        <td>-->
+<!--                            <a th:href="@{/utente/compra/{id}(id=${settore.id})}" class="btn btn-buy">Acquista</a>-->
+<!--                        </td>-->
+<!--                    </tr>-->
+<!--                    </tbody>-->
+<!--                </table>-->
+<!--            </td>-->
+<!--        </tr>-->
+<!--        </tbody>-->
+<!--        <tbody th:if="${#lists.isEmpty(listaSpettacoli)}">-->
+<!--        <tr><td colspan="3" style="text-align: center; color: #888;">Nessuno spettacolo in programma.</td></tr>-->
+<!--        </tbody>-->
+<!--    </table>-->
+<!--</div>-->
+
+<!--<script>-->
+<!--    function toggleSettori(spettacoloId) {-->
+<!--        const dettagli = document.getElementById('settori-' + spettacoloId);-->
+<!--        if (dettagli.style.display === 'table-row') {-->
+<!--            dettagli.style.display = 'none';-->
+<!--        } else {-->
+<!--            dettagli.style.display = 'table-row';-->
+<!--        }-->
+<!--    }-->
+<!--</script>-->
+
+<!--</body>-->
+<!--</html>-->
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <title>Programmazione – Teatro Sicuro</title>
     <style>
+        /* Stili base */
         body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
         .header { background-color: #b11226; color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
         .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-        .admin-section, .abbonamento-section { background: #fff3f4; border: 1px dashed #b11226; padding: 15px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        .info-section, .admin-section, .abbonamento-section, .botteghino-section {
+            background: #fff3f4; border: 1px dashed #b11226; padding: 15px; border-radius: 10px; margin-bottom: 25px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
         .abbonamento-section { background: #e8f5e9; border-color: #28a745; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #f8f8f8; font-weight: 600; }
-        .spettacolo-row { cursor: pointer; }
-        .spettacolo-row:hover { background-color: #fafafa; }
-        .settori-details { display: none; }
-        .settori-details td { background-color: #f9f9f9; }
-        .settori-table { width: 95%; margin: 15px auto; border: 1px solid #e0e0e0; }
-        .price-original { text-decoration: line-through; color: #999; margin-right: 8px; }
-        .price-discounted { font-weight: bold; color: #28a745; }
+        .botteghino-section { background: #e3f2fd; border-color: #1976d2; }
         .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; transition: 0.2s; border: none; cursor: pointer; }
         .btn-add, .btn-abbonati { background-color: #b11226; color: white; }
-        .btn-buy { background-color: #28a745; color: white; }
-        .btn-edit { background-color: #ffc107; color: #333; margin-right: 5px; }
+        .btn-recedi { background-color: #ffc107; color: #333; }
         .btn-delete { background-color: #dc3545; color: white; }
         .btn:hover { opacity: 0.8; }
         .logout-link { color: white; text-decoration: underline; font-size: 0.9rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f8f8; }
+        .spettacolo-row { cursor: pointer; }
+        .settori-details { display: none; }
+        .settori-table { width: 95%; margin: 15px auto; border: 1px solid #e0e0e0; }
+        .price-original { text-decoration: line-through; color: #999; margin-right: 8px; }
+        .price-discounted { font-weight: bold; color: #28a745; }
+
+        /* Stili per la modale personalizzata */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 12px; text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3); max-width: 420px; width: 90%;
+        }
+        .modal-content h2 { margin-top: 0; color: #b11226; }
+        .modal-buttons { margin-top: 25px; display: flex; justify-content: center; gap: 15px; }
+        .modal-buttons .btn { min-width: 120px; }
+        .btn-modal-cancel { background-color: #6c757d; color: white; }
     </style>
 </head>
 <body>
 
 <div class="header">
     <h1>Teatro Sicuro – Programmazione</h1>
-    <p>Benvenuto, <span th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</span></p>
-    <form th:action="@{/logout}" method="post" style="display: inline;"><button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button></form>
+    <div th:if="${effectiveRole != 'none'}">
+        <p>Benvenuto, <span th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</span></p>
+        <form th:action="@{/logout}" method="post" style="display: inline;"><button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer;">Esci</button></form>
+    </div>
 </div>
 
 <div class="container">
 
-    <!-- Riga di debug per i ruoli -->
-    <p style="background: yellow; padding: 10px; border: 1px solid black; font-weight: bold;">
-        RUOLI ATTUALI: <span th:text="${userRoles}"></span>
-    </p>
-
-    <!-- Sezione per Admin -->
-    <div sec:authorize="hasRole('admin')" class="admin-section">
+    <!-- Sezioni informative -->
+    <div th:if="${effectiveRole == 'admin'}" class="admin-section">
         <span style="font-weight: bold; color: #b11226;">Pannello Amministratore</span>
         <a th:href="@{/admin/nuovo-spettacolo}" class="btn btn-add">+ Aggiungi Spettacolo</a>
     </div>
 
-    <!-- Sezione per Utente Standard: pulsante per diventare abbonato -->
-    <div sec:authorize="hasRole('utente_base')" class="abbonamento-section">
+    <div th:if="${effectiveRole == 'operatore_botteghino'}" class="botteghino-section">
+        <span style="font-weight: bold; color: #1976d2;">Pannello Operatore Botteghino</span>
+        <button class="btn" style="background-color: #1976d2; color: white;">Valida Biglietti</button>
+    </div>
+
+    <div th:if="${effectiveRole == 'utente_base'}" class="abbonamento-section">
         <span>Passa a un piano superiore! Diventa abbonato per avere sconti esclusivi.</span>
         <form th:action="@{/utente/abbonati}" method="post">
             <button type="submit" class="btn btn-abbonati">Diventa Abbonato Ora</button>
         </form>
     </div>
 
-    <!-- Sezione per Utente Abbonato: messaggio di benvenuto -->
-    <div sec:authorize="hasAuthority('utente_abbonato')" class="abbonamento-section">
-        <span>🎉 Congratulazioni! Sei un utente abbonato e hai diritto al 5% di sconto su tutti i biglietti.</span>
+    <div th:if="${effectiveRole == 'utente_abbonato'}" class="abbonamento-section">
+        <span>🎉 Sei un utente abbonato! Hai diritto al 5% di sconto.</span>
+        <form id="cancellation-form" th:action="@{/utente/cancella-abbonamento}" method="post" style="display: none;"></form>
+        <button type="button" onclick="showCancellationModal()" class="btn btn-recedi">Cancella Abbonamento</button>
     </div>
 
+    <!-- Tabella degli spettacoli (ripristinata) -->
     <table>
         <thead>
         <tr>
@@ -71,21 +231,19 @@
         </tr>
         </thead>
         <tbody th:each="spettacolo : ${listaSpettacoli}">
-        <!-- Riga principale dello spettacolo, cliccabile -->
         <tr class="spettacolo-row" th:onclick="'toggleSettori(' + ${spettacolo.id} + ')'">
             <td th:text="${spettacolo.titolo}">Titolo</td>
             <td th:text="${spettacolo.getPostiDisponibili()}">0</td>
             <td>
-                <div sec:authorize="!hasRole('admin')">
-                    <span>Dettagli</span>
-                </div>
-                <div sec:authorize="hasRole('admin')">
+                <div th:if="${effectiveRole == 'admin'}">
                     <a th:href="@{/admin/modifica/{id}(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>
                     <a th:href="@{/admin/elimina/{id}(id=${spettacolo.id})}" class="btn btn-delete">Elimina</a>
                 </div>
+                <div th:if="${effectiveRole != 'admin'}">
+                    <span>Dettagli</span>
+                </div>
             </td>
         </tr>
-        <!-- Riga nascosta con i dettagli dei settori -->
         <tr class="settori-details" th:id="'settori-' + ${spettacolo.id}">
             <td colspan="3">
                 <table class="settori-table">
@@ -97,13 +255,12 @@
                         <td th:text="${settore.nome}">Platea</td>
                         <td th:text="${settore.postiTotali}">100</td>
                         <td>
-                            <!-- Logica per lo sconto -->
-                            <div sec:authorize="!hasRole('utente_abbonato')">
-                                <span th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>
-                            </div>
-                            <div sec:authorize="hasRole('utente_abbonato')">
+                            <div th:if="${effectiveRole == 'utente_abbonato'}">
                                 <span class="price-original" th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>
                                 <span class="price-discounted" th:text="${#numbers.formatCurrency(settore.prezzoBase * 0.95)}">€47.50</span>
+                            </div>
+                            <div th:if="${effectiveRole != 'utente_abbonato'}">
+                                <span th:text="${#numbers.formatCurrency(settore.prezzoBase)}">€50.00</span>
                             </div>
                         </td>
                         <td>
@@ -121,14 +278,46 @@
     </table>
 </div>
 
+<!-- Modale HTML personalizzata -->
+<div id="custom-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Conferma Cancellazione</h2>
+        <p>Sei sicuro di voler cancellare il tuo abbonamento? Perderai gli sconti associati.</p>
+        <div class="modal-buttons">
+            <button id="modal-cancel-btn" class="btn btn-modal-cancel">Annulla</button>
+            <button id="modal-confirm-btn" class="btn btn-delete">Sì, Cancella</button>
+        </div>
+    </div>
+</div>
+
 <script>
     function toggleSettori(spettacoloId) {
         const dettagli = document.getElementById('settori-' + spettacoloId);
-        if (dettagli.style.display === 'table-row') {
-            dettagli.style.display = 'none';
-        } else {
-            dettagli.style.display = 'table-row';
-        }
+        dettagli.style.display = dettagli.style.display === 'table-row' ? 'none' : 'table-row';
+    }
+
+    // Script per la modale
+    const modal = document.getElementById('custom-modal');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+    const cancelBtn = document.getElementById('modal-cancel-btn');
+    const cancellationForm = document.getElementById('cancellation-form');
+
+    function showCancellationModal() {
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function hideCancellationModal() {
+        if (modal) modal.style.display = 'none';
+    }
+
+    if (modal) {
+        confirmBtn.addEventListener('click', () => {
+            if (cancellationForm) cancellationForm.submit();
+        });
+        cancelBtn.addEventListener('click', hideCancellationModal);
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) hideCancellationModal();
+        });
     }
 </script>
 
