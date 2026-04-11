@@ -46,64 +46,56 @@ public class SecurityConfig {
                 .withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs")
                 .build();
 
-        // Questo è il pezzo che impedisce il crash e permette il logout:
         jwtDecoder.setJwtValidator(token -> org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success());
         return jwtDecoder;
     }
 
-@Bean
-public SecurityFilterChain filterChain(
-        HttpSecurity http,
-        OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService
-) throws Exception {
-    http
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**").permitAll()
-                    .requestMatchers("/admin/**").hasRole("admin")
-                    .requestMatchers("/utente/compra/**").hasAnyRole("utente_base", "utente_abbonato")
-                    .anyRequest().authenticated()
-            )
-            .oauth2Login(oauth -> oauth
-                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(oidcUserService))
-                    .defaultSuccessUrl("/spettacoli", true)
-            )
-            .logout(logout -> logout
-                    .logoutSuccessHandler((request, response, authentication) -> {
-                        String logoutUrl = "http://localhost/realms/biglietteria/protocol/openid-connect/logout"
-                                + "?post_logout_redirect_uri=http://localhost/"
-                                + "&client_id=biglietteria";
-                        response.sendRedirect(logoutUrl);
-                    })
-                    .invalidateHttpSession(true)
-                    .clearAuthentication(true)
-                    .deleteCookies("JSESSIONID")
-                    .permitAll()
-            )
-            .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(jwtDecoder())));
+    @Bean
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService
+    ) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**").permitAll()
+                        .requestMatchers("/admin/**").hasRole("admin")
+                        .requestMatchers("/botteghino").hasAnyRole("admin", "operatore_botteghino")
+                        .requestMatchers("/utente/**").hasAnyRole("utente_base", "utente_abbonato")
+                        .anyRequest().authenticated()
+                )
+                .oauth2Login(oauth -> oauth
+                        .userInfoEndpoint(userInfo -> userInfo.oidcUserService(oidcUserService))
+                        .successHandler(new CustomAuthenticationSuccessHandler()) // <-- MODIFICA QUI
+                )
+                .logout(logout -> logout
+                        .logoutSuccessHandler((request, response, authentication) -> {
+                            String logoutUrl = "http://localhost/realms/biglietteria/protocol/openid-connect/logout"
+                                    + "?post_logout_redirect_uri=http://localhost/"
+                                    + "&client_id=biglietteria";
+                            response.sendRedirect(logoutUrl);
+                        })
+                        .permitAll()
+                );
+        return http.build();
+    }
 
-    return http.build();
-}
     @Bean
     public OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService(JwtDecoder jwtDecoder) {
         OidcUserService delegate = new OidcUserService();
 
         return (OidcUserRequest userRequest) -> {
             OidcUser oidcUser = delegate.loadUser(userRequest);
-
-            // ✅ QUI ora getAccessToken() esiste
             String accessTokenValue = userRequest.getAccessToken().getTokenValue();
             Jwt jwt = jwtDecoder.decode(accessTokenValue);
 
             Set<GrantedAuthority> mapped = new HashSet<>();
 
-            // realm_access.roles
             Map<String, Object> realmAccess = jwt.getClaim("realm_access");
             if (realmAccess != null && realmAccess.get("roles") instanceof List<?> roles) {
                 roles.forEach(r -> mapped.add(new SimpleGrantedAuthority("ROLE_" + r)));
             }
 
-            // resource_access.biglietteria.roles
             Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
             if (resourceAccess != null && resourceAccess.get("biglietteria") instanceof Map<?, ?> client) {
                 Object rolesObj = client.get("roles");

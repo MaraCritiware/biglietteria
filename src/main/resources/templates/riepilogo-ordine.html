@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Riepilogo Ordine – Teatro Sicuro</title>
+    <style>
+        /* Stili ripristinati e corretti */
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #b11226; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f8f8; }
+        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; transition: 0.2s; border: none; cursor: pointer; }
+        .btn-confirm { background-color: #28a745; color: white; }
+        .btn-back { background-color: #6c757d; color: white; margin-right: 10px; }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border-left-color: #28a745;
+            animation: spin 1s ease infinite;
+            display: none;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Riepilogo del Tuo Ordine</h1>
+</div>
+
+<div class="container">
+    <h2 th:if="${effectiveRole == 'utente_abbonato'}">Scegli a quale biglietto applicare il tuo sconto</h2>
+    <h2 th:if="${effectiveRole != 'utente_abbonato'}">Controlla il tuo ordine prima di confermare</h2>
+
+    <form id="confirm-form" th:action="@{/utente/conferma-ordine}" method="post">
+        <table th:if="${!articoliRiepilogo.isEmpty()}">
+            <thead>
+            <tr>
+                <!-- Nuova colonna visibile solo agli abbonati -->
+                <th th:if="${effectiveRole == 'utente_abbonato'}">Applica Sconto</th>
+                <th>Spettacolo</th>
+                <th>Settore</th>
+                <th>Quantità</th>
+                <th>Prezzo (Senza Sconto)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="articolo, iterStat : ${articoliRiepilogo}">
+                <!-- Radio button visibile solo agli abbonati -->
+                <td th:if="${effectiveRole == 'utente_abbonato'}">
+                    <input type="radio" name="settoreIdScontato" th:value="${articolo.settore.id}" th:checked="${iterStat.first}">
+                </td>
+                <td th:text="${articolo.settore.spettacolo.titolo}">Nome Spettacolo</td>
+                <td th:text="${articolo.settore.nome}">Nome Settore</td>
+                <td th:text="${articolo.quantita}">0</td>
+                <td th:text="${#numbers.formatCurrency(articolo.prezzoCalcolato)}">€0.00</td>
+            </tr>
+            </tbody>
+            <tfoot>
+            <tr>
+                <td th:colspan="${effectiveRole == 'utente_abbonato' ? 4 : 3}" style="text-align: right; font-weight: bold; font-size: 1.2rem;">Totale Approssimativo:</td>
+                <td style="font-weight: bold; font-size: 1.2rem;" th:text="${#numbers.formatCurrency(prezzoTotale)}">€0.00</td>
+            </tr>
+            </tfoot>
+        </table>
+
+        <div th:if="${articoliRiepilogo.isEmpty()}">
+            <p>Il tuo carrello è vuoto. <a th:href="@{/spettacoli}">Torna alla programmazione</a>.</p>
+        </div>
+
+        <!-- Dati del carrello nascosti -->
+        <div th:each="articolo, iterStat : ${carrelloConfermato.articoli}">
+            <input type="hidden" th:if="${articolo.quantita > 0}" th:name="|articoli[${iterStat.index}].settoreId|" th:value="${articolo.settoreId}" />
+            <input type="hidden" th:if="${articolo.quantita > 0}" th:name="|articoli[${iterStat.index}].quantita|" th:value="${articolo.quantita}" />
+        </div>
+
+        <!-- Contenitore per i pulsanti di azione -->
+        <div id="action-buttons" style="margin-top: 20px; text-align: right;" th:if="${!articoliRiepilogo.isEmpty()}">
+            <a th:href="@{/spettacoli}" class="btn btn-back">Annulla e Torna Indietro</a>
+            <button id="confirm-btn" type="button" class="btn btn-confirm">Conferma e Acquista</button>
+        </div>
+    </form>
+
+    <!-- Contenitore per lo spinner -->
+    <div id="spinner-container" style="margin-top: 20px; text-align: right; display: none;">
+        <div class="spinner" style="display: inline-block;"></div>
+        <span style="vertical-align: middle; margin-left: 10px;">Elaborazione dell'ordine...</span>
+    </div>
+</div>
+
+<script>
+    const confirmBtn = document.getElementById('confirm-btn');
+    const confirmForm = document.getElementById('confirm-form');
+
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', function() {
+            document.getElementById('action-buttons').style.display = 'none';
+            document.getElementById('spinner-container').style.display = 'block';
+
+            setTimeout(function() {
+                confirmForm.submit();
+            }, 5000);
+        });
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Botteghino – Teatro Sicuro</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #1976d2; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 1200px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+
+        .search-section { background: #e3f2fd; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 1px solid #1976d2; }
+        .search-form { display: flex; gap: 10px; }
+        .search-input { flex-grow: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f8f8; color: #1976d2; }
+
+        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; transition: 0.2s; border: none; cursor: pointer; }
+        .btn-search { background-color: #1976d2; color: white; }
+        .btn-back { background-color: #6c757d; color: white; margin-top: 20px; }
+
+        .qr-code { font-family: monospace; font-size: 0.85rem; color: #666; }
+        .no-results { padding: 40px; text-align: center; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Area Operatore Botteghino - Gestione Biglietti</h1>
+</div>
+
+<div class="container">
+
+    <div class="search-section">
+        <h3>Ricerca Biglietti per Utente</h3>
+        <form th:action="@{/botteghino}" method="get" class="search-form">
+            <input type="text" name="query" class="search-input"
+                   placeholder="Inserisci l'email o l'ID utente..."
+                   th:value="${searchQuery}">
+            <button type="submit" class="btn btn-search">Cerca</button>
+            <a th:href="@{/botteghino}" class="btn" style="background:#ddd; color:#333;">Reset</a>
+        </form>
+    </div>
+
+    <div th:if="${!biglietti.isEmpty()}">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Utente Email</th>
+                <th>Spettacolo</th>
+                <th>Settore</th>
+                <th>Prezzo</th>
+                <th>Data Acquisto</th>
+            </tr>
+            </thead>
+            <tbody>
+            <!--
+              MODIFICA: Usiamo i campi del BigliettoDTO invece dell'oggetto completo.
+              - biglietto.utenteEmail (invece di biglietto.utente.username)
+              - biglietto.spettacoloTitolo (invece di biglietto.settore.spettacolo.titolo)
+              - biglietto.settoreNome (invece di biglietto.settore.nome)
+              - biglietto.dataAcquisto (è già una stringa formattata)
+            -->
+            <tr th:each="biglietto : ${biglietti}">
+                <td th:text="${biglietto.id}">1</td>
+                <td th:text="${biglietto.utenteEmail}">email@example.com</td>
+                <td th:text="${biglietto.spettacoloTitolo}">Titolo Spettacolo</td>
+                <td th:text="${biglietto.settoreNome}">Nome Settore</td>
+                <td th:text="${#numbers.formatCurrency(biglietto.prezzoPagato)}">€0.00</td>
+                <td th:text="${biglietto.dataAcquisto}">dd/MM/yyyy HH:mm</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${biglietti.isEmpty()}" class="no-results">
+        <p>Nessun biglietto trovato per i criteri di ricerca specificati.</p>
+    </div>
+
+    <a th:href="@{/spettacoli}" class="btn btn-back">← Torna alla Programmazione</a>
+
+</div>
+
+</body>
+</html>
