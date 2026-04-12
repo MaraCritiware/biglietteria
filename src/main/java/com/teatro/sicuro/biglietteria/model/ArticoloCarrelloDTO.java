@@ -2,9 +2,9 @@ package com.teatro.sicuro.biglietteria.model;
 
 import lombok.Data;
 
-// Rappresenta una singola riga nel carrello (es. 2 biglietti per la Platea)
 @Data
 public class ArticoloCarrelloDTO {
-    private Long settoreId;
+    // MODIFICA: Ora usiamo l'ID della disponibilità, che lega Replica e Settore.
+    private Long disponibilitaSettoreId; 
     private int quantita;
 }

@@ -2,31 +2,22 @@ package com.teatro.sicuro.biglietteria.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
-
-import java.math.BigDecimal;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "settori")
 @Data
+@NoArgsConstructor
 public class Settore {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true, nullable = false)
     private String nome;
 
-    @Column(name = "posti_totali")
-    private int postiTotali;
-
-    @Column(name = "prezzo_base")
-    private BigDecimal prezzoBase;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "spettacolo_id")
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    private Spettacolo spettacolo;
+    public Settore(String nome) {
+        this.nome = nome;
+    }
 }

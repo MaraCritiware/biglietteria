@@ -16,35 +16,19 @@ public class Spettacolo {
     private Long id;
 
     private String titolo;
+    
+    private String descrizione;
 
     @OneToMany(mappedBy = "spettacolo", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Settore> settori = new ArrayList<>();
+    private List<Replica> repliche = new ArrayList<>();
 
-    /**
-     * Metodo di supporto per calcolare i posti disponibili
-     * sommando i posti totali di tutti i settori.
-     */
-    public int getPostiDisponibili() {
-        return settori.stream()
-                .mapToInt(Settore::getPostiTotali)
-                .sum();
+    public void addReplica(Replica replica) {
+        repliche.add(replica);
+        replica.setSpettacolo(this);
     }
 
-    /**
-     * Metodo di utilità per aggiungere un settore allo spettacolo.
-     * Mantiene sincronizzata la relazione bidirezionale.
-     */
-    public void addSettore(Settore settore) {
-        settori.add(settore);
-        settore.setSpettacolo(this);
-    }
-
-    /**
-     * Metodo di utilità per rimuovere un settore.
-     * Mantiene sincronizzata la relazione bidirezionale.
-     */
-    public void removeSettore(Settore settore) {
-        settori.remove(settore);
-        settore.setSpettacolo(null);
+    public void removeReplica(Replica replica) {
+        repliche.remove(replica);
+        replica.setSpettacolo(null);
     }
 }

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${spettacolo.titolo} + ' – Dettagli e Acquisto'">Dettagli Spettacolo</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #b11226; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; }
+        .main-container { display: flex; max-width: 1400px; margin: 20px auto; gap: 20px; }
+        .repliche-container { flex: 3; }
+        .carrello-container { flex: 1; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); position: sticky; top: 20px; }
+        .btn { padding: 10px 15px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; border: none; cursor: pointer; text-align: center; }
+        .btn-primary { background-color: #1976d2; color: white; width: 100%; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .replica-card { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .replica-header { font-size: 1.2rem; font-weight: bold; padding: 15px; border-bottom: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #f8f8f8; }
+        .quantity-control { display: flex; align-items: center; }
+        .quantity-btn { background-color: #ddd; border: none; width: 28px; height: 28px; cursor: pointer; font-size: 1rem; border-radius: 50%; }
+        .quantity-display { margin: 0 10px; font-weight: bold; }
+        #carrello-riepilogo-articoli li { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1 th:text="${spettacolo.titolo}">Titolo Spettacolo</h1>
+    <a th:href="@{/spettacoli}" class="btn btn-secondary" style="position: absolute; top: 20px; left: 20px;">← Torna agli Spettacoli</a>
+</div>
+
+<div class="main-container">
+    <div class="repliche-container">
+        <div th:if="${repliche.isEmpty()}">
+            <p>Al momento non ci sono date disponibili per questo spettacolo.</p>
+        </div>
+
+        <div th:each="replica : ${repliche}" class="replica-card">
+            <div class="replica-header" th:text="'Data: ' + ${replica.dataOra}">Data della Replica</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Settore</th>
+                        <th>Posti Disponibili</th>
+                        <th>Prezzo</th>
+                        <th>Quantità</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="settore : ${replica.settori}" th:id="'row-' + ${settore.settoreId}">
+                        <td th:text="${settore.nome}">Nome Settore</td>
+                        <td th:text="${settore.postiDisponibili}">100</td>
+                        <td th:text="${#numbers.formatCurrency(settore.prezzo)}">€ 50.00</td>
+                        <td>
+                            <div class="quantity-control">
+                                <button type="button" class="quantity-btn" th:attr="data-disp-id=${settore.settoreId}, data-nome=${settore.nome}, data-prezzo=${settore.prezzo}" onclick="aggiornaQuantita(this.dataset.dispId, -1, this.dataset.nome, this.dataset.prezzo)">-</button>
+                                <span class="quantity-display" th:id="'quantita-' + ${settore.settoreId}">0</span>
+                                <button type="button" class="quantity-btn" th:attr="data-disp-id=${settore.settoreId}, data-nome=${settore.nome}, data-prezzo=${settore.prezzo}" onclick="aggiornaQuantita(this.dataset.dispId, 1, this.dataset.nome, this.dataset.prezzo)">+</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="carrello-container">
+        <h3>Riepilogo Carrello</h3>
+        <ul id="carrello-riepilogo-articoli">
+            <!-- Gli articoli verranno aggiunti qui da JavaScript -->
+        </ul>
+        <hr>
+        <h4>Totale: <span id="carrello-totale">€ 0.00</span></h4>
+        <form id="carrello-form" th:action="@{/utente/riepilogo-ordine}" method="post" style="display: none;"></form>
+        <button type="button" class="btn btn-primary" onclick="inviaCarrello()">Vai al Riepilogo</button>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const carrello = {}; // Oggetto per memorizzare { disponibilitaSettoreId: { quantita, nome, prezzo } }
+
+    function aggiornaQuantita(dispId, delta, nome, prezzo) {
+        if (!carrello[dispId]) {
+            carrello[dispId] = { quantita: 0, nome: nome, prezzo: parseFloat(prezzo) };
+        }
+
+        let nuovaQuantita = carrello[dispId].quantita + delta;
+        if (nuovaQuantita < 0) nuovaQuantita = 0;
+
+        // Non superare la disponibilità massima (da implementare se necessario)
+
+        carrello[dispId].quantita = nuovaQuantita;
+
+        // Aggiorna la vista
+        document.getElementById('quantita-' + dispId).textContent = nuovaQuantita;
+        aggiornaRiepilogoCarrello();
+    }
+
+    function aggiornaRiepilogoCarrello() {
+        const listaArticoli = document.getElementById('carrello-riepilogo-articoli');
+        listaArticoli.innerHTML = '';
+        let totale = 0;
+
+        for (const dispId in carrello) {
+            if (carrello[dispId].quantita > 0) {
+                const item = carrello[dispId];
+                const li = document.createElement('li');
+                li.textContent = `${item.quantita} x ${item.nome}`;
+                listaArticoli.appendChild(li);
+                totale += item.quantita * item.prezzo;
+            }
+        }
+
+        document.getElementById('carrello-totale').textContent = '€ ' + totale.toFixed(2);
+    }
+
+    function inviaCarrello() {
+        const form = document.getElementById('carrello-form');
+        form.innerHTML = ''; // Pulisci il form precedente
+        let index = 0;
+        let hasItems = false;
+
+        for (const dispId in carrello) {
+            const quantita = carrello[dispId].quantita;
+            if (quantita > 0) {
+                hasItems = true;
+
+                const inputId = document.createElement('input');
+                inputId.type = 'hidden';
+                inputId.name = `articoli[${index}].disponibilitaSettoreId`;
+                inputId.value = dispId;
+                form.appendChild(inputId);
+
+                const inputQuantita = document.createElement('input');
+                inputQuantita.type = 'hidden';
+                inputQuantita.name = `articoli[${index}].quantita`;
+                inputQuantita.value = quantita;
+                form.appendChild(inputQuantita);
+
+                index++;
+            }
+        }
+
+        if (hasItems) {
+            form.submit();
+        } else {
+            alert('Il carrello è vuoto!');
+        }
+    }
+</script>
+
+</body>
+</html>

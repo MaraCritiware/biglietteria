@@ -35,18 +35,17 @@ vault write database/config/postgres-dyn \
     connection_url="postgresql://{{username}}:{{password}}@db_server:5432/biglietteria_db?sslmode=disable" \
     username="dev_user" \
     password="dev_password"
-#    username="dev_user" \
-#    password="dev_password"
 
 echo "Configurazione database scritta."
 
-# 3️⃣ CREA LA ROLE DINAMICA
+# 3️⃣ CREA LA ROLE DINAMICA (CON PERMESSI CORRETTI)
 vault write database/roles/biglietteria-dyn \
     db_name=postgres-dyn \
     creation_statements="CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}'; \
                          GRANT CONNECT ON DATABASE biglietteria_db TO \"{{name}}\"; \
                          GRANT USAGE ON SCHEMA public TO \"{{name}}\"; \
-                         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{{name}}\";" \
+                         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{{name}}\"; \
+                         GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO \"{{name}}\";" \
     default_ttl="12h" \
     max_ttl="24h"
 
