@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Controller
@@ -59,7 +60,6 @@ public class WebController {
         private BigDecimal prezzoCalcolato;
     }
 
-
     @GetMapping("/")
     public String home() { return "index"; }
 
@@ -86,7 +86,7 @@ public class WebController {
     }
 
     @PostMapping("/utente/riepilogo-ordine")
-    public String riepilogoOrdine(@ModelAttribute CarrelloDTO carrello, Model model) {
+    public String riepilogoOrdine(@ModelAttribute CarrelloDTO carrello, Model model, Authentication authentication) {
         List<RiepilogoArticolo> articoliRiepilogo = new ArrayList<>();
         BigDecimal prezzoTotale = BigDecimal.ZERO;
 
@@ -104,11 +104,14 @@ public class WebController {
         model.addAttribute("articoliRiepilogo", articoliRiepilogo);
         model.addAttribute("prezzoTotale", prezzoTotale);
         model.addAttribute("carrelloConfermato", carrello);
+        model.addAttribute("isAbbonato", getEffectiveRole(authentication).equals("utente_abbonato"));
         return "riepilogo-ordine";
     }
 
     @PostMapping("/utente/conferma-acquisto")
-    public String confermaAcquisto(@ModelAttribute CarrelloDTO carrello, Authentication authentication) {
+    public String confermaAcquisto(@ModelAttribute CarrelloDTO carrello,
+                                   @RequestParam(name = "articoloIdScontato", required = false) Long articoloIdScontato,
+                                   Authentication authentication) {
         OidcUser principal = (OidcUser) authentication.getPrincipal();
         String userId = principal.getName();
         utenteRepository.findById(userId).orElseGet(() ->
@@ -117,19 +120,25 @@ public class WebController {
 
         if (carrello.getArticoli() == null || carrello.getArticoli().isEmpty()) return "redirect:/spettacoli";
         
-        // Trova la replica dal primo articolo (assumendo che il carrello sia per una sola replica)
         Long replicaId = disponibilitaSettoreRepository.findById(carrello.getArticoli().get(0).getDisponibilitaSettoreId())
             .orElseThrow().getReplica().getId();
 
-        // Trasforma il CarrelloDTO in RichiestaAcquistoDTO per il service
         List<ArticoloAcquistoDTO> articoliAcquisto = carrello.getArticoli().stream()
             .map(item -> new ArticoloAcquistoDTO(item.getDisponibilitaSettoreId(), item.getQuantita()))
             .collect(Collectors.toList());
 
         RichiestaAcquistoDTO richiesta = new RichiestaAcquistoDTO(replicaId, articoliAcquisto);
+        boolean isAbbonato = getEffectiveRole(authentication).equals("utente_abbonato");
 
-        acquistoService.creaAcquisto(userId, richiesta);
-        return "redirect:/utente/miei-acquisti?successo=true";
+        acquistoService.creaAcquisto(userId, richiesta, articoloIdScontato, isAbbonato);
+        
+        // Svuota il carrello dopo l'acquisto
+        // In una implementazione reale, questo andrebbe fatto nel service o con un evento
+        // Per ora, lo facciamo qui per semplicità, anche se non è perfetto.
+        // La logica JavaScript che usa localStorage non verrà resettata automaticamente.
+        // Aggiungeremo un parametro per dire alla vista di pulire il carrello.
+
+        return "redirect:/utente/miei-acquisti?successo=true&clearCart=true";
     }
 
     @GetMapping("/utente/miei-acquisti")
@@ -145,7 +154,6 @@ public class WebController {
         List<Acquisto> acquistiTrovati;
         if (query != null && !query.trim().isEmpty()) {
             acquistiTrovati = utenteRepository.findByEmail(query)
-                // --- ECCO LA CORREZIONE ---
                 .map(utente -> acquistoRepository.findByUtenteId(utente.getId()))
                 .orElse(Collections.emptyList());
         } else {
@@ -168,6 +176,17 @@ public class WebController {
             )).collect(Collectors.toList());
         BigDecimal totale = bigliettiDto.stream().map(BigliettoVisualizzazioneDTO::prezzoPagato).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new AcquistoVisualizzazioneDTO(acquisto.getId(), acquisto.getUtente().getEmail(), acquisto.getDataAcquisto().format(DATE_TIME_FORMATTER), bigliettiDto, totale);
+    }
+    
+    private String getEffectiveRole(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) return "none";
+        Set<String> roles = authentication.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority).map(auth -> auth.replace("ROLE_", ""))
+            .collect(Collectors.toSet());
+        if (roles.contains("admin")) return "admin";
+        if (roles.contains("operatore_botteghino")) return "operatore_botteghino";
+        if (roles.contains("utente_abbonato")) return "utente_abbonato";
+        return "utente_base";
     }
 
     // Metodi gestione ruoli (invariati)

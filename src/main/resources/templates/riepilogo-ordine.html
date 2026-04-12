@@ -6,7 +6,7 @@
     <style>
         body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
         .header { background-color: #b11226; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .container { max-width: 800px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .container { max-width: 900px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
         th { background-color: #f8f8f8; }
@@ -15,6 +15,7 @@
         .btn-primary { background-color: #28a745; color: white; }
         .btn-secondary { background-color: #6c757d; color: white; }
         .button-group { margin-top: 30px; display: flex; justify-content: space-between; }
+        .discount-info { background: #e8f5e9; border-left: 4px solid #28a745; padding: 15px; margin-bottom: 20px; }
     </style>
 </head>
 <body>
@@ -26,45 +27,52 @@
 <div class="container">
     <h3>Controlla i dati prima di confermare</h3>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Spettacolo</th>
-                <th>Data</th>
-                <th>Settore</th>
-                <th>Quantità</th>
-                <th>Subtotale</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr th:each="articolo : ${articoliRiepilogo}">
-                <td th:text="${articolo.disponibilita.replica.spettacolo.titolo}">Lo Schiaccianoci</td>
-                <td th:text="${#temporals.format(articolo.disponibilita.replica.dataOra, 'dd/MM/yyyy HH:mm')}">22/12/2024 21:00</td>
-                <td th:text="${articolo.disponibilita.settore.nome}">Platea</td>
-                <td th:text="${articolo.quantita}">2</td>
-                <td th:text="${#numbers.formatCurrency(articolo.prezzoCalcolato)}">€ 130.00</td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div class="total-row">
-        Totale Ordine: <span th:text="${#numbers.formatCurrency(prezzoTotale)}">€ 130.00</span>
+    <div th:if="${isAbbonato}" class="discount-info">
+        🎉 Sei un utente abbonato! Scegli un articolo a cui applicare lo <strong>sconto del 5%</strong>.
     </div>
 
-    <div class="button-group">
-        <!-- Form per la conferma finale -->
-        <form th:action="@{/utente/conferma-acquisto}" method="post" th:object="${carrelloConfermato}">
-            <!-- Riempiamo il form con i dati del carrello per inviarli di nuovo -->
-            <div th:each="articolo, stat : *{articoli}">
-                <input type="hidden" th:name="|articoli[${stat.index}].disponibilitaSettoreId|" th:value="${articolo.disponibilitaSettoreId}" />
-                <input type="hidden" th:name="|articoli[${stat.index}].quantita|" th:value="${articolo.quantita}" />
-            </div>
+    <form th:action="@{/utente/conferma-acquisto}" method="post" th:object="${carrelloConfermato}">
+        <table>
+            <thead>
+                <tr>
+                    <th th:if="${isAbbonato}">Sconto</th>
+                    <th>Spettacolo</th>
+                    <th>Data</th>
+                    <th>Settore</th>
+                    <th>Quantità</th>
+                    <th>Subtotale</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="articolo, stat : ${articoliRiepilogo}">
+                    <td th:if="${isAbbonato}">
+                        <input type="radio" name="articoloIdScontato" th:value="${articolo.disponibilita.id}" th:checked="${stat.first}">
+                    </td>
+                    <td th:text="${articolo.disponibilita.replica.spettacolo.titolo}">Lo Schiaccianoci</td>
+                    <td th:text="${#temporals.format(articolo.disponibilita.replica.dataOra, 'dd/MM/yyyy HH:mm')}">22/12/2024 21:00</td>
+                    <td th:text="${articolo.disponibilita.settore.nome}">Platea</td>
+                    <td th:text="${articolo.quantita}">2</td>
+                    <td th:text="${#numbers.formatCurrency(articolo.prezzoCalcolato)}">€ 130.00</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="total-row">
+            Totale Ordine: <span th:text="${#numbers.formatCurrency(prezzoTotale)}">€ 130.00</span>
+            <small th:if="${isAbbonato}">(Lo sconto verrà applicato al momento della conferma)</small>
+        </div>
+
+        <!-- Dati del carrello da inviare -->
+        <div th:each="articolo, stat : *{articoli}">
+            <input type="hidden" th:name="|articoli[${stat.index}].disponibilitaSettoreId|" th:value="${articolo.disponibilitaSettoreId}" />
+            <input type="hidden" th:name="|articoli[${stat.index}].quantita|" th:value="${articolo.quantita}" />
+        </div>
+
+        <div class="button-group">
             <button type="submit" class="btn btn-primary">Conferma e Paga</button>
-        </form>
-
-        <!-- Pulsante per tornare indietro -->
-        <a href="javascript:history.back()" class="btn btn-secondary">Modifica Ordine</a>
-    </div>
+            <a href="javascript:history.back()" class="btn btn-secondary">Modifica Ordine</a>
+        </div>
+    </form>
 </div>
 
 </body>

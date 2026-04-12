@@ -30,9 +30,14 @@ public class Biglietto {
     @Column(name = "qr_code", unique = true, nullable = false)
     private String qrCode;
 
-    public Biglietto(DisponibilitaSettore disponibilitaSettore) {
+    /**
+     * Costruttore per creare un biglietto con un prezzo specifico (es. scontato).
+     * @param disponibilitaSettore La disponibilità a cui questo biglietto è legato.
+     * @param prezzoPagato Il prezzo effettivo pagato per questo biglietto.
+     */
+    public Biglietto(DisponibilitaSettore disponibilitaSettore, BigDecimal prezzoPagato) {
         this.disponibilitaSettore = disponibilitaSettore;
-        this.prezzoPagato = disponibilitaSettore.getPrezzo();
+        this.prezzoPagato = prezzoPagato;
         this.qrCode = java.util.UUID.randomUUID().toString();
     }
 }
