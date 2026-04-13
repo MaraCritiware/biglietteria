@@ -11,8 +11,6 @@
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
         th { background-color: #f8f8f8; }
         .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; background-color: #1976d2; color: white; }
-        .user-info { position: absolute; top: 15px; right: 80px; text-align: right; }
-        .logout-link { color: white; text-decoration: underline; font-size: 0.9rem; background:none; border:none; cursor:pointer; padding: 0; }
 
         /* Stili per il carrello globale */
         #cart-container { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); cursor: pointer; }
@@ -23,19 +21,16 @@
             padding: 2px 6px; font-size: 0.8rem; font-weight: bold;
             min-width: 20px; text-align: center; border: 2px solid #b11226;
         }
+
+        /* Stili per la sezione utente */
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; }
+        .logout-link { color: #b11226; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
     </style>
 </head>
 <body>
 
 <div class="header">
     <h1>Teatro Sicuro – Programmazione</h1>
-
-    <div class="user-info" th:if="${#authentication.principal != null}">
-        <p style="margin: 0;">Benvenuto, <span th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</span></p>
-        <form th:action="@{/logout}" method="post" style="display: inline;">
-            <button type="submit" class="logout-link">Esci</button>
-        </form>
-    </div>
 
     <!-- Carrello Globale -->
     <div id="cart-container" onclick="inviaCarrello()">
@@ -45,6 +40,14 @@
 </div>
 
 <div class="container">
+    <!-- Sezione Utente Spostata Qui -->
+    <div class="user-section" th:if="${#authentication.principal != null}">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</strong></span> |
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
     <h2>Spettacoli in Cartellone</h2>
     <table>
         <thead>

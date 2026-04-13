@@ -18,7 +18,7 @@
         .quantity-btn { background-color: #ddd; border: none; width: 28px; height: 28px; cursor: pointer; font-size: 1rem; border-radius: 50%; }
         .quantity-display { margin: 0 10px; font-weight: bold; }
 
-        /* Stili per il carrello globale (copiati da spettacoli.html) */
+        /* Stili per il carrello globale */
         #cart-container { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); cursor: pointer; }
         #cart-icon { font-size: 1.8rem; }
         #cart-count {
@@ -27,8 +27,10 @@
             padding: 2px 6px; font-size: 0.8rem; font-weight: bold;
             min-width: 20px; text-align: center; border: 2px solid #b11226;
         }
-        .user-info { position: absolute; top: 15px; right: 80px; text-align: right; }
-        .logout-link { color: white; text-decoration: underline; font-size: 0.9rem; background:none; border:none; cursor:pointer; padding: 0; }
+
+        /* Stili per la sezione utente */
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; }
+        .logout-link { color: #b11226; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
     </style>
 </head>
 <body>
@@ -36,13 +38,6 @@
 <div class="header">
     <h1 th:text="${spettacolo.titolo}">Titolo Spettacolo</h1>
     <a th:href="@{/spettacoli}" class="btn btn-secondary" style="position: absolute; top: 20px; left: 20px;">← Torna agli Spettacoli</a>
-
-    <div class="user-info" th:if="${#authentication.principal != null}">
-        <p style="margin: 0;">Benvenuto, <span th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</span></p>
-        <form th:action="@{/logout}" method="post" style="display: inline;">
-            <button type="submit" class="logout-link">Esci</button>
-        </form>
-    </div>
 
     <!-- Carrello Globale -->
     <div id="cart-container" onclick="inviaCarrello()">
@@ -52,6 +47,14 @@
 </div>
 
 <div class="container">
+    <!-- Sezione Utente Spostata Qui -->
+    <div class="user-section" th:if="${#authentication.principal != null}">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</strong></span> |
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
     <p th:text="${spettacolo.descrizione}">Descrizione dello spettacolo.</p>
     <hr>
     <h2>Seleziona una data e aggiungi i biglietti al carrello</h2>
