@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ReplicaRepository extends JpaRepository<Replica, Long> {
+    // Lasciato intenzionalmente vuoto. La logica di controllo delle sovrapposizioni
+    // verrà gestita nel service per garantire il funzionamento.
 }

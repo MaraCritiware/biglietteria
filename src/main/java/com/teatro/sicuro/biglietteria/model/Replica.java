@@ -23,8 +23,12 @@ public class Replica {
     @Column(name = "data_ora", nullable = false)
     private LocalDateTime dataOra;
 
-    public Replica(Spettacolo spettacolo, LocalDateTime dataOra) {
+    @Column(name = "durata_in_minuti", nullable = false)
+    private int durataInMinuti;
+
+    public Replica(Spettacolo spettacolo, LocalDateTime dataOra, int durataInMinuti) {
         this.spettacolo = spettacolo;
         this.dataOra = dataOra;
+        this.durataInMinuti = durataInMinuti;
     }
 }

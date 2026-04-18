@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Admin – Teatro Sicuro</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #4a148c; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .btn { padding: 12px 25px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; border: none; cursor: pointer; }
+        .btn-primary { background-color: #673ab7; color: white; }
+        .toolbar { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+
+        /* Stili per la sezione utente (copiati dalle altre pagine) */
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; }
+        .logout-link { color: #4a148c; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Pannello di Amministrazione</h1>
+</div>
+
+<div class="container">
+    <!-- Sezione Utente con Logout -->
+    <div class="user-section" th:if="${#authentication.principal != null}">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Admin</strong></span> |
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
+    <div class="toolbar">
+        <a th:href="@{/admin/spettacolo/nuovo}" class="btn btn-primary">+ Aggiungi Nuovo Spettacolo</a>
+    </div>
+
+    <h2>Gestione Spettacoli</h2>
+    <p>
+        Benvenuto nella dashboard di amministrazione. Da qui puoi gestire gli spettacoli e le repliche.
+    </p>
+    <!-- Qui in futuro mostreremo la lista degli spettacoli esistenti con opzioni di modifica/cancellazione -->
+
+</div>
+
+</body>
+</html>
