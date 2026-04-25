@@ -31,48 +31,75 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional
     public void creaSpettacolo(SpettacoloFormDTO formDTO) {
-        // 1. Validazione delle sovrapposizioni in Java
-        List<Replica> tutteLeRepliche = replicaRepository.findAll();
+        // Validazione delle sovrapposizioni
+        validaSovrapposizioni(formDTO.getRepliche());
 
-        for (ReplicaFormDTO nuovaReplicaForm : formDTO.getRepliche()) {
-            LocalDateTime nuovoInizio = nuovaReplicaForm.getDataOra();
-            LocalDateTime nuovoFine = nuovoInizio.plusMinutes(nuovaReplicaForm.getDurataInMinuti());
-
-            // Applica il buffer all'intervallo della nuova replica
-            LocalDateTime nuovoInizioConBuffer = nuovoInizio.minusMinutes(BUFFER_MINUTES);
-            LocalDateTime nuovoFineConBuffer = nuovoFine.plusMinutes(BUFFER_MINUTES);
-
-            for (Replica replicaEsistente : tutteLeRepliche) {
-                LocalDateTime inizioEsistente = replicaEsistente.getDataOra();
-                LocalDateTime fineEsistente = inizioEsistente.plusMinutes(replicaEsistente.getDurataInMinuti());
-
-                // Controlla se (InizioA < FineB) AND (InizioB < FineA)
-                if (nuovoInizioConBuffer.isBefore(fineEsistente) && inizioEsistente.isBefore(nuovoFineConBuffer)) {
-                    throw new IllegalStateException(
-                        "La replica del " + nuovoInizio.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) +
-                        " si sovrappone (incluso buffer) con un evento esistente."
-                    );
-                }
-            }
-        }
-
-        // 2. Se non ci sono conflitti, procedi con la creazione
+        // Creazione
         Spettacolo nuovoSpettacolo = new Spettacolo();
         nuovoSpettacolo.setTitolo(formDTO.getTitolo());
         nuovoSpettacolo.setDescrizione(formDTO.getDescrizione());
         spettacoloRepository.save(nuovoSpettacolo);
 
         for (ReplicaFormDTO replicaForm : formDTO.getRepliche()) {
-            Replica nuovaReplica = new Replica(nuovoSpettacolo, replicaForm.getDataOra(), replicaForm.getDurataInMinuti());
-            replicaRepository.save(nuovaReplica);
+            salvaReplicaConDisponibilita(nuovoSpettacolo, replicaForm);
+        }
+    }
 
-            for (DisponibilitaFormDTO dispForm : replicaForm.getDisponibilita()) {
-                Settore settore = settoreRepository.findById(dispForm.getSettoreId())
-                    .orElseThrow(() -> new RuntimeException("Settore non trovato con ID: " + dispForm.getSettoreId()));
-                
-                DisponibilitaSettore nuovaDisp = new DisponibilitaSettore(nuovaReplica, settore, dispForm.getPosti(), dispForm.getPrezzo());
-                disponibilitaSettoreRepository.save(nuovaDisp);
+    @Override
+    @Transactional
+    public void aggiungiReplica(Long spettacoloId, ReplicaFormDTO replicaForm) {
+        Spettacolo spettacolo = spettacoloRepository.findById(spettacoloId)
+            .orElseThrow(() -> new RuntimeException("Spettacolo non trovato con ID: " + spettacoloId));
+
+        // Validazione della nuova replica
+        validaSovrapposizioneSingola(replicaForm);
+
+        // Salvataggio della nuova replica e delle sue disponibilità
+        salvaReplicaConDisponibilita(spettacolo, replicaForm);
+    }
+
+    private void validaSovrapposizioni(List<ReplicaFormDTO> nuoveRepliche) {
+        List<Replica> tutteLeReplicheEsistenti = replicaRepository.findAll();
+        for (ReplicaFormDTO nuovaReplicaForm : nuoveRepliche) {
+            checkConflitto(nuovaReplicaForm, tutteLeReplicheEsistenti);
+        }
+    }
+
+    private void validaSovrapposizioneSingola(ReplicaFormDTO nuovaReplicaForm) {
+        List<Replica> tutteLeReplicheEsistenti = replicaRepository.findAll();
+        checkConflitto(nuovaReplicaForm, tutteLeReplicheEsistenti);
+    }
+
+    private void checkConflitto(ReplicaFormDTO nuovaReplicaForm, List<Replica> esistenti) {
+        LocalDateTime nuovoInizio = nuovaReplicaForm.getDataOra();
+        LocalDateTime nuovoFine = nuovoInizio.plusMinutes(nuovaReplicaForm.getDurataInMinuti());
+
+        LocalDateTime nuovoInizioConBuffer = nuovoInizio.minusMinutes(BUFFER_MINUTES);
+        LocalDateTime nuovoFineConBuffer = nuovoFine.plusMinutes(BUFFER_MINUTES);
+
+        for (Replica replicaEsistente : esistenti) {
+            LocalDateTime inizioEsistente = replicaEsistente.getDataOra();
+            LocalDateTime fineEsistente = inizioEsistente.plusMinutes(replicaEsistente.getDurataInMinuti());
+
+            if (nuovoInizioConBuffer.isBefore(fineEsistente) && inizioEsistente.isBefore(nuovoFineConBuffer)) {
+                throw new IllegalStateException(
+                    "La replica del " + nuovoInizio.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) +
+                    " si sovrappone (incluso buffer) con un evento esistente."
+                );
             }
+        }
+    }
+
+    private void salvaReplicaConDisponibilita(Spettacolo spettacolo, ReplicaFormDTO replicaForm) {
+        Replica nuovaReplica = new Replica(spettacolo, replicaForm.getDataOra(), replicaForm.getDurataInMinuti());
+        replicaRepository.save(nuovaReplica);
+
+        for (DisponibilitaFormDTO dispForm : replicaForm.getDisponibilita()) {
+            Settore settore = settoreRepository.findById(dispForm.getSettoreId())
+                .orElseThrow(() -> new RuntimeException("Settore non trovato con ID: " + dispForm.getSettoreId()));
+            
+            DisponibilitaSettore nuovaDisp = new DisponibilitaSettore(nuovaReplica, settore, dispForm.getPosti(), dispForm.getPrezzo());
+            disponibilitaSettoreRepository.save(nuovaDisp);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.teatro.sicuro.biglietteria.service;
 
+import com.teatro.sicuro.biglietteria.model.ReplicaFormDTO;
 import com.teatro.sicuro.biglietteria.model.SpettacoloFormDTO;
 
 public interface AdminService {
@@ -11,4 +12,13 @@ public interface AdminService {
      * @throws IllegalStateException se una replica si sovrappone con un'altra esistente.
      */
     void creaSpettacolo(SpettacoloFormDTO formDTO);
+
+    /**
+     * Aggiunge una nuova replica a uno spettacolo esistente,
+     * eseguendo il controllo di sovrapposizione.
+     * @param spettacoloId L'ID dello spettacolo a cui aggiungere la replica.
+     * @param replicaForm Il DTO con i dati della nuova replica.
+     * @throws IllegalStateException se la nuova replica si sovrappone con un'altra esistente.
+     */
+    void aggiungiReplica(Long spettacoloId, ReplicaFormDTO replicaForm);
 }
