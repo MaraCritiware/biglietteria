@@ -9,16 +9,29 @@
         .container { max-width: 1000px; margin: 40px auto; padding: 20px; }
         .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; border: none; cursor: pointer; }
         .btn-secondary { background-color: #6c757d; color: white; }
-        .replica-card { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .replica-card { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 20px; overflow: hidden;}
         .replica-header { font-size: 1.2rem; font-weight: bold; padding: 15px; border-bottom: 1px solid #eee; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+
+        /* --- FIX ALLINEAMENTO --- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed; /* Obbliga le colonne a restare della stessa dimensione */
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            width: 25%; /* Ogni colonna occupa esattamente il 25% */
+            overflow: hidden;
+        }
+        /* ------------------------- */
+
         th { background-color: #f8f8f8; }
         .quantity-control { display: flex; align-items: center; }
         .quantity-btn { background-color: #ddd; border: none; width: 28px; height: 28px; cursor: pointer; font-size: 1rem; border-radius: 50%; }
         .quantity-display { margin: 0 10px; font-weight: bold; }
 
-        /* Stili per il carrello globale */
         #cart-container { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); cursor: pointer; }
         #cart-icon { font-size: 1.8rem; }
         #cart-count {
@@ -27,8 +40,6 @@
             padding: 2px 6px; font-size: 0.8rem; font-weight: bold;
             min-width: 20px; text-align: center; border: 2px solid #b11226;
         }
-
-        /* Stili per la sezione utente */
         .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; }
         .logout-link { color: #b11226; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
     </style>
@@ -39,7 +50,6 @@
     <h1 th:text="${spettacolo.titolo}">Titolo Spettacolo</h1>
     <a th:href="@{/spettacoli}" class="btn btn-secondary" style="position: absolute; top: 20px; left: 20px;">← Torna agli Spettacoli</a>
 
-    <!-- Carrello Globale -->
     <div id="cart-container" onclick="inviaCarrello()">
         <span id="cart-icon">🛒</span>
         <span id="cart-count">0</span>
@@ -47,7 +57,6 @@
 </div>
 
 <div class="container">
-    <!-- Sezione Utente Spostata Qui -->
     <div class="user-section" th:if="${#authentication.principal != null}">
         <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</strong></span> |
         <form th:action="@{/logout}" method="post" style="display: inline;">
@@ -63,18 +72,19 @@
         <p>Al momento non ci sono date disponibili per questo spettacolo.</p>
     </div>
 
-    <div th:each="replica : ${repliche}" class="replica-card">
-        <div class="replica-header" th:text="'Data: ' + ${replica.dataOra}">Data della Replica</div>
-        <table>
-            <thead>
+    <div id="repliche-container">
+        <div th:each="replica : ${repliche}" class="replica-card">
+            <div class="replica-header" th:text="'Data: ' + ${replica.dataOra}">Data della Replica</div>
+            <table>
+                <thead>
                 <tr>
                     <th>Settore</th>
                     <th>Posti Disponibili</th>
                     <th>Prezzo</th>
                     <th>Quantità</th>
                 </tr>
-            </thead>
-            <tbody>
+                </thead>
+                <tbody>
                 <tr th:each="settore : ${replica.settori}">
                     <td th:text="${settore.nome}">Nome Settore</td>
                     <td th:text="${settore.postiDisponibili}">100</td>
@@ -87,16 +97,15 @@
                         </div>
                     </td>
                 </tr>
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-<!-- Form nascosto per l'invio del carrello -->
 <form id="carrello-form" th:action="@{/utente/riepilogo-ordine}" method="post" style="display: none;"></form>
 
 <script>
-    // Logica del Carrello Globale (usando localStorage)
     function getCart() {
         const cartJson = localStorage.getItem('biglietteriaCart');
         return cartJson ? JSON.parse(cartJson) : {};
@@ -126,7 +135,6 @@
         if (nuovaQuantita < 0) nuovaQuantita = 0;
 
         cart[dispId].quantita = nuovaQuantita;
-
         document.getElementById('quantita-' + dispId).textContent = nuovaQuantita;
         saveCart(cart);
     }
@@ -154,7 +162,6 @@
             const quantita = cart[dispId].quantita;
             if (quantita > 0) {
                 hasItems = true;
-
                 const inputId = document.createElement('input');
                 inputId.type = 'hidden';
                 inputId.name = `articoli[${index}].disponibilitaSettoreId`;
@@ -166,7 +173,6 @@
                 inputQuantita.name = `articoli[${index}].quantita`;
                 inputQuantita.value = quantita;
                 form.appendChild(inputQuantita);
-
                 index++;
             }
         }
@@ -178,12 +184,10 @@
         }
     }
 
-    // Aggiorna l'icona e le quantità al caricamento della pagina
     document.addEventListener('DOMContentLoaded', () => {
         updateCartIcon();
         syncQuantitaDisplay();
     });
 </script>
-
 </body>
 </html>

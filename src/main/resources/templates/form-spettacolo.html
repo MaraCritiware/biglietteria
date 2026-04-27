@@ -105,12 +105,10 @@
     function addReplica() {
         const container = document.getElementById('repliche-container');
         const template = document.getElementById('replica-template').innerHTML;
-        // Sostituisce il placeholder __REPLICA_INDEX__ con il valore corrente di replicaIndex
         const newReplicaHtml = template.replace(/__REPLICA_INDEX__/g, replicaIndex);
 
-        const div = document.createElement('div');
-        div.innerHTML = newReplicaHtml;
-        container.appendChild(div.firstElementChild); // Usa firstElementChild per evitare nodi di testo vuoti
+        // CORREZIONE: Usa insertAdjacentHTML per un inserimento pulito e affidabile
+        container.insertAdjacentHTML('beforeend', newReplicaHtml);
 
         replicaIndex++;
     }
@@ -123,37 +121,28 @@
         let newDispHtml = template.replace(/__REPLICA_INDEX__/g, currentReplicaIndex);
         newDispHtml = newDispHtml.replace(/__DISP_INDEX__/g, dispIndex);
 
-        const div = document.createElement('div');
-        div.innerHTML = newDispHtml;
-        container.appendChild(div.firstElementChild);
+        // CORREZIONE: Usa insertAdjacentHTML anche qui
+        container.insertAdjacentHTML('beforeend', newDispHtml);
     }
 
     // Funzione per ripopolare il form in caso di errore di validazione
     document.addEventListener('DOMContentLoaded', function() {
-        // Thymeleaf inietta l'oggetto del modello come un oggetto JSON.
-        // Se non c'è, la variabile sarà null.
         const formDTO = /*[[${spettacoloForm}]]*/ null;
 
-        // Procedi solo se formDTO esiste e ha delle repliche
         if (formDTO && formDTO.repliche && formDTO.repliche.length > 0) {
-
             formDTO.repliche.forEach((replica, rIndex) => {
-                addReplica(); // Aggiunge una nuova card di replica
+                addReplica();
 
-                // Trova l'ultima card di replica aggiunta
                 const allRepliche = document.querySelectorAll('#repliche-container .replica-card');
                 const lastReplicaCard = allRepliche[allRepliche.length - 1];
 
-                // Popola i campi della replica
                 if (replica.dataOra) {
-                    // Assicura che il formato sia compatibile con datetime-local (YYYY-MM-DDTHH:mm)
                     lastReplicaCard.querySelector('input[type="datetime-local"]').value = replica.dataOra.toString().substring(0, 16);
                 }
                 if (replica.durataInMinuti) {
                     lastReplicaCard.querySelector('input[name*="durataInMinuti"]').value = replica.durataInMinuti;
                 }
 
-                // Popola le disponibilità per questa replica
                 if (replica.disponibilita && replica.disponibilita.length > 0) {
                     const dispContainer = lastReplicaCard.querySelector('.disponibilita-container');
                     const addButton = dispContainer.nextElementSibling;
