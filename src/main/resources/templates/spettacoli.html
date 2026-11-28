@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Programmazione – Teatro Sicuro</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #b11226; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; }
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f8f8; }
+        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; background-color: #1976d2; color: white; }
+        .btn-secondary { background-color: #6c757d; }
+
+        /* Stili per il carrello globale */
+        #cart-container { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); cursor: pointer; }
+        #cart-icon { font-size: 1.8rem; }
+        #cart-count {
+            position: absolute; top: -5px; right: -10px;
+            background-color: #28a745; color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 0.8rem; font-weight: bold;
+            min-width: 20px; text-align: center; border: 2px solid #b11226;
+        }
+
+        /* Stili per la sezione utente */
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
+        .logout-link { color: #b11226; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Teatro Sicuro – Programmazione</h1>
+
+    <!-- Carrello Globale -->
+    <div id="cart-container" onclick="inviaCarrello()">
+        <span id="cart-icon">🛒</span>
+        <span id="cart-count">0</span>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Sezione Utente Spostata Qui -->
+    <div class="user-section" sec:authorize="isAuthenticated()">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</strong></span>
+
+        <!-- Pulsante Miei Acquisti -->
+        <a th:href="@{/acquisti/miei}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.8rem;">I Miei Acquisti</a>
+
+        <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
+    <h2>Spettacoli in Cartellone</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Titolo Spettacolo</th>
+                <th>Descrizione</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="spettacolo : ${listaSpettacoli}">
+                <td th:text="${spettacolo.titolo}">Nome dello Spettacolo</td>
+                <td th:text="${spettacolo.descrizione}">Descrizione dello spettacolo...</td>
+                <td>
+                    <a th:href="@{/spettacolo/{id}(id=${spettacolo.id})}" class="btn">Vedi Date e Acquista</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Form nascosto per l'invio del carrello -->
+<form id="carrello-form" th:action="@{/ordini/riepilogo}" method="post" style="display: none;"></form>
+
+<script>
+    // Logica del Carrello Globale (usando localStorage)
+    function getCart() {
+        const cartJson = localStorage.getItem('biglietteriaCart');
+        return cartJson ? JSON.parse(cartJson) : {};
+    }
+
+    function saveCart(cart) {
+        localStorage.setItem('biglietteriaCart', JSON.stringify(cart));
+        updateCartIcon();
+    }
+
+    function updateCartIcon() {
+        const cart = getCart();
+        let totalItems = 0;
+        for (const id in cart) {
+            totalItems += cart[id].quantita;
+        }
+        document.getElementById('cart-count').textContent = totalItems;
+    }
+
+    function inviaCarrello() {
+        const cart = getCart();
+        const form = document.getElementById('carrello-form');
+        form.innerHTML = '';
+        let index = 0;
+        let hasItems = false;
+
+        for (const dispId in cart) {
+            const quantita = cart[dispId].quantita;
+            if (quantita > 0) {
+                hasItems = true;
+
+                const inputId = document.createElement('input');
+                inputId.type = 'hidden';
+                inputId.name = `articoli[${index}].disponibilitaSettoreId`;
+                inputId.value = dispId;
+                form.appendChild(inputId);
+
+                const inputQuantita = document.createElement('input');
+                inputQuantita.type = 'hidden';
+                inputQuantita.name = `articoli[${index}].quantita`;
+                inputQuantita.value = quantita;
+                form.appendChild(inputQuantita);
+
+                index++;
+            }
+        }
+
+        if (hasItems) {
+            form.submit();
+        } else {
+            alert('Il carrello è vuoto!');
+        }
+    }
+
+    // Aggiorna l'icona del carrello al caricamento della pagina
+    document.addEventListener('DOMContentLoaded', updateCartIcon);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Botteghino – Gestione Acquisti</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #1976d2; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 1200px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; border: none; cursor: pointer; }
+        .btn-primary { background-color: #1976d2; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .search-section { background: #e3f2fd; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 1px solid #1976d2; }
+        .search-form { display: flex; gap: 10px; }
+        .search-input { flex-grow: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+        .acquisto-card { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 25px; }
+        .acquisto-header { background-color: #f8f8f8; padding: 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
+        .acquisto-body { padding: 15px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #fafafa; }
+        .total-row { font-weight: bold; font-size: 1.1rem; }
+        .no-results { padding: 40px; text-align: center; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Area Operatore Botteghino - Gestione Acquisti</h1>
+</div>
+
+<div class="container">
+    <div class="search-section">
+        <h3>Ricerca Acquisti per Email Utente</h3>
+        <form th:action="@{/botteghino}" method="get" class="search-form">
+            <input type="email" name="query" class="search-input" placeholder="Inserisci l'email dell'utente..." th:value="${searchQuery}">
+            <button type="submit" class="btn btn-primary">Cerca</button>
+            <a th:href="@{/botteghino}" class="btn" style="background:#ddd; color:#333;">Reset</a>
+        </form>
+    </div>
+
+    <div th:if="${acquisti.isEmpty()}" class="no-results">
+        <p>Nessun acquisto trovato per i criteri di ricerca specificati.</p>
+    </div>
+
+    <div th:each="acquisto : ${acquisti}" class="acquisto-card">
+        <div class="acquisto-header">
+            <div>
+                <strong>Acquisto #<span th:text="${acquisto.id}">12345</span></strong> -
+                Utente: <span th:text="${acquisto.utenteEmail}" style="font-weight: bold;">utente@email.com</span><br>
+                Data: <span th:text="${acquisto.dataAcquisto}">01/01/2024 10:00</span>
+            </div>
+            <div class="total-row">
+                Totale: <span th:text="${#numbers.formatCurrency(acquisto.totale)}">€ 100.00</span>
+            </div>
+        </div>
+        <div class="acquisto-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Spettacolo</th>
+                        <th>Settore</th>
+                        <th>Data Replica</th>
+                        <th>Prezzo Pagato</th>
+                        <th>Codice QR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="biglietto : ${acquisto.biglietti}">
+                        <td th:text="${biglietto.spettacoloTitolo}">Titolo Spettacolo</td>
+                        <td th:text="${biglietto.settoreNome}">Platea</td>
+                        <td th:text="${biglietto.dataReplica}">01/02/2024 21:00</td>
+                        <td th:text="${#numbers.formatCurrency(biglietto.prezzoPagato)}">€ 50.00</td>
+                        <td style="font-family: monospace;" th:text="${biglietto.qrCode}">UUID...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <a th:href="@{/spettacoli}" class="btn btn-secondary" style="margin-top: 20px;">← Torna alla Programmazione</a>
+</div>
+
+</body>
+</html>

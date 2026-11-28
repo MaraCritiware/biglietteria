@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Admin – Teatro Sicuro</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #4a148c; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 1200px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .btn { padding: 8px 15px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; border: none; cursor: pointer; margin-right: 5px; }
+        .btn-primary { background-color: #673ab7; color: white; }
+        .btn-secondary { background-color: #009688; color: white; }
+        .btn-edit { background-color: #ffc107; color: #333; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
+        .logout-link { color: #4a148c; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; }
+        .alert { padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Pannello di Amministrazione</h1>
+</div>
+
+<div class="container">
+    <div class="user-section" sec:authorize="isAuthenticated()">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Admin</strong></span> |
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+    <div class="toolbar">
+        <h2>Gestione Spettacoli</h2>
+        <div>
+            <button onclick="caricaSpettacoli()" class="btn btn-secondary">Carica/Aggiorna Lista Spettacoli</button>
+            <a th:href="@{/spettacoli/nuovo}" class="btn btn-primary">+ Aggiungi Nuovo Spettacolo</a>
+        </div>
+    </div>
+
+    <!-- Contenitore vuoto che verrà riempito da JavaScript -->
+    <div id="contenitore-spettacoli">
+        <p>Clicca su "Carica Lista Spettacoli" per visualizzare i dati.</p>
+    </div>
+</div>
+
+<script>
+    function caricaSpettacoli() {
+        const container = document.getElementById('contenitore-spettacoli');
+        container.innerHTML = '<p>Caricamento in corso...</p>';
+
+        fetch('/components/lista-spettacoli')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Errore di rete o autorizzazione');
+                }
+                return response.text();
+            })
+            .then(html => {
+                container.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('Errore durante il caricamento del componente:', error);
+                container.innerHTML = '<p style="color: red;">Impossibile caricare la lista degli spettacoli. Controllare i log.</p>';
+            });
+    }
+</script>
+
+</body>
+</html>

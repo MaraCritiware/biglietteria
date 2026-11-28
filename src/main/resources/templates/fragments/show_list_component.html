@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--
+  Questo è il frammento riutilizzabile per la lista degli spettacoli.
+  Il nome "show_list_fragment" è l'identificatore che useremo per includerlo.
+-->
+<div th:fragment="show_list_fragment">
+    <h2>Spettacoli in Cartellone</h2>
+
+    <div th:if="${spettacoli == null || spettacoli.isEmpty()}">
+        <p>Nessuno spettacolo trovato.</p>
+    </div>
+
+    <table th:if="${spettacoli != null && !spettacoli.isEmpty()}">
+        <thead>
+            <tr>
+                <th sec:authorize="hasRole('admin')">ID</th>
+                <th>Titolo</th>
+                <th>Descrizione</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="spettacolo : ${spettacoli}">
+                <td th:text="${spettacolo.id}" sec:authorize="hasRole('admin')">1</td>
+                <td th:text="${spettacolo.titolo}">Titolo Spettacolo</td>
+                <td th:text="${spettacolo.descrizione}">Descrizione...</td>
+                <td>
+                    <a th:href="@{/spettacolo/{id}(id=${spettacolo.id})}" class="btn">Vedi Date e Acquista</a>
+                    <div sec:authorize="hasRole('admin')" style="display: inline-block; margin-top: 5px;">
+                        <a th:href="@{/spettacoli/{id}/repliche/nuova(id=${spettacolo.id})}" class="btn btn-secondary">Aggiungi Replica</a>
+                        <a th:href="@{/spettacoli/{id}/modifica(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

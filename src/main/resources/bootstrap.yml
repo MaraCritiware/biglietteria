@@ -1,0 +1,28 @@
+# FILE: src/main/resources/bootstrap.yml
+spring:
+  application:
+    name: biglietteria
+
+  cloud:
+    vault:
+      authentication: ${SPRING_CLOUD_VAULT_AUTHENTICATION:token}
+      token: ${SPRING_CLOUD_VAULT_TOKEN:root}
+      app-role:
+        role-id: ${SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID:}
+        secret-id: ${SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID:}
+      host: ${SPRING_CLOUD_VAULT_HOST:vault_server}
+      port: ${SPRING_CLOUD_VAULT_PORT:8200}
+      scheme: ${SPRING_CLOUD_VAULT_SCHEME:http}
+      ssl:
+        enabled: ${SPRING_CLOUD_VAULT_SSL_ENABLED:false}
+
+      kv:
+        enabled: true
+        backend: secret
+        default-context: biglietteria
+        profile-separator: /
+
+      database:
+        enabled: ${SPRING_CLOUD_VAULT_DATABASE_ENABLED:true}
+        role: biglietteria-dyn   # <--- la role che hai creato in Vault
+        backend: database        # <--- il path che hai abilitato in Vault

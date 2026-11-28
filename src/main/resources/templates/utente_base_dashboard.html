@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Programmazione – Teatro Sicuro</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #b11226; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; }
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; background-color: #1976d2; color: white; border: none; cursor: pointer; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-edit { background-color: #ffc107; color: #333; }
+
+        #cart-container { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); cursor: pointer; }
+        #cart-icon { font-size: 1.8rem; }
+        #cart-count {
+            position: absolute; top: -5px; right: -10px;
+            background-color: #28a745; color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 0.8rem; font-weight: bold;
+            min-width: 20px; text-align: center; border: 2px solid #b11226;
+        }
+
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
+        .logout-link { color: #b11226; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Teatro Sicuro – Programmazione</h1>
+    <div id="cart-container" onclick="inviaCarrello()">
+        <span id="cart-icon">🛒</span>
+        <span id="cart-count">0</span>
+    </div>
+</div>
+
+<div class="container">
+    <div class="user-section" sec:authorize="isAuthenticated()">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</strong></span>
+        <a th:href="@{/acquisti/miei}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.8rem;">I Miei Acquisti</a>
+        <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
+    <div th:if="${param.recesso}" style="background-color: #fff3cd; color: #856404; padding: 12px 15px; border-radius: 6px; margin-bottom: 20px;">
+        Abbonamento revocato con successo. Da adesso il tuo profilo è Utente Base.
+    </div>
+
+    <!-- Banner Promozione Abbonamento -->
+    <div style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 15px 20px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h3 style="margin: 0 0 5px 0; color: #2e7d32;">🎭 Abbonamento Annuale Teatro Sicuro</h3>
+            <p style="margin: 0; color: #388e3c;">Sconto del 5% su tutti i biglietti a soli <strong>€ 49,90/anno</strong>.</p>
+        </div>
+        <button type="button" onclick="document.getElementById('modal-pagamento').style.display='flex'" class="btn" style="background-color: #2e7d32; color: white; border: none; font-weight: bold; cursor: pointer; padding: 10px 18px; border-radius: 6px;">
+            Acquista Abbonamento
+        </button>
+    </div>
+
+    <!-- Modale Pop-up di Pagamento Simulato -->
+    <div id="modal-pagamento" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background: white; width: 420px; border-radius: 12px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+            <h3 style="margin-top: 0; color: #333;">💳 Pagamento Sicuro Abbonamento</h3>
+            <p style="color: #666; font-size: 0.9rem;">Totale da addebitare: <strong style="font-size: 1.1rem; color: #2e7d32;">€ 49,90</strong></p>
+            <hr style="border: none; border-top: 1px solid #eee; margin: 15px 0;">
+
+            <form id="form-abbonamento" th:action="@{/profilo/abbonamento}" method="post">
+                <div style="margin-bottom: 12px; text-align: left;">
+                    <label style="display: block; font-size: 0.8rem; font-weight: bold; color: #555;">INTESTATARIO CARTA</label>
+                    <input type="text" th:value="${#authentication.principal.claims['name'] ?: #authentication.name}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" required>
+                </div>
+                <div style="margin-bottom: 12px; text-align: left;">
+                    <label style="display: block; font-size: 0.8rem; font-weight: bold; color: #555;">NUMERO CARTA</label>
+                    <input type="text" value="4532 •••• •••• 8821" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: monospace;" required>
+                </div>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <div style="flex: 1; text-align: left;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: bold; color: #555;">SCADENZA</label>
+                        <input type="text" value="12/28" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" required>
+                    </div>
+                    <div style="flex: 1; text-align: left;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: bold; color: #555;">CVV</label>
+                        <input type="password" value="312" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" required>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" onclick="document.getElementById('modal-pagamento').style.display='none'" class="btn btn-secondary" style="padding: 8px 15px;">Annulla</button>
+                    <button type="button" onclick="simulaPagamento(this)" class="btn" style="background-color: #2e7d32; color: white; border: none; padding: 8px 15px; font-weight: bold; border-radius: 6px; cursor: pointer;">Paga e Attiva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Contenitore vuoto che verrà riempito da JavaScript -->
+    <div id="contenitore-spettacoli">
+        <!-- Il contenuto verrà caricato qui -->
+    </div>
+
+</div>
+
+<form id="carrello-form" th:action="@{/ordini/riepilogo}" method="post" style="display: none;"></form>
+
+<script>
+    function caricaSpettacoli() {
+        const container = document.getElementById('contenitore-spettacoli');
+        container.innerHTML = '<p>Caricamento in corso...</p>';
+
+        fetch('/components/lista-spettacoli')
+            .then(response => {
+                if (!response.ok) { throw new Error('Errore di rete'); }
+                return response.text();
+            })
+            .then(html => { container.innerHTML = html; })
+            .catch(error => {
+                console.error('Errore durante il caricamento del componente:', error);
+                container.innerHTML = '<p style="color: red;">Impossibile caricare la lista degli spettacoli.</p>';
+            });
+    }
+
+    // Carica automaticamente gli spettacoli quando la pagina è pronta
+    document.addEventListener('DOMContentLoaded', caricaSpettacoli);
+
+    // La logica del carrello rimane invariata
+    function getCart() { const cartJson = localStorage.getItem('biglietteriaCart'); return cartJson ? JSON.parse(cartJson) : {}; }
+    function saveCart(cart) { localStorage.setItem('biglietteriaCart', JSON.stringify(cart)); updateCartIcon(); }
+    function updateCartIcon() { const cart = getCart(); let totalItems = 0; for (const id in cart) { totalItems += cart[id].quantita; } document.getElementById('cart-count').textContent = totalItems; }
+    function simulaPagamento(btn) {
+        btn.disabled = true;
+        btn.innerText = "Elaborazione transazione... ⏳";
+        setTimeout(() => {
+            document.getElementById('form-abbonamento').submit();
+        }, 1200);
+    }
+    document.addEventListener('DOMContentLoaded', updateCartIcon);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--
+  Questo è il frammento riutilizzabile per la tabella degli spettacoli.
+  Viene chiamato dal ComponentController.
+-->
+<div th:fragment="tabella_spettacoli">
+    <div th:if="${spettacoli == null || spettacoli.isEmpty()}">
+        <p>Nessuno spettacolo trovato.</p>
+    </div>
+
+    <table th:if="${spettacoli != null && !spettacoli.isEmpty()}">
+        <thead>
+            <tr>
+                <th sec:authorize="hasRole('admin')">ID</th>
+                <th>Titolo</th>
+                <th>Descrizione</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="spettacolo : ${spettacoli}">
+                <td th:text="${spettacolo.id}" sec:authorize="hasRole('admin')">1</td>
+                <td th:text="${spettacolo.titolo}">Titolo Spettacolo</td>
+                <td th:text="${spettacolo.descrizione}">Descrizione...</td>
+                <td>
+                    <a th:href="@{/spettacolo/{id}(id=${spettacolo.id})}" class="btn">Vedi Date e Acquista</a>
+                    <div sec:authorize="hasRole('admin')" style="display: inline-block; margin-top: 5px;">
+                        <a th:href="@{/spettacoli/{id}/repliche/nuova(id=${spettacolo.id})}" class="btn btn-secondary">Aggiungi Replica</a>
+                        <a th:href="@{/spettacoli/{id}/modifica(id=${spettacolo.id})}" class="btn btn-edit">Modifica</a>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!--
+  Questo è il frammento per la tabella degli acquisti del botteghino.
+  Supporta la visualizzazione dell'ordine e l'espansione del tasto "Modifica Ordine".
+-->
+<div th:fragment="tabella_acquisti">
+    <div th:if="${!hasSearched}">
+        <p style="color: #666; font-style: italic; text-align: center; padding: 20px;">
+            🔍 Inserisci l'email del cliente nella barra di ricerca in alto e premi "Cerca" per visualizzare i suoi acquisti.
+        </p>
+    </div>
+
+    <div th:if="${hasSearched && (acquisti == null || acquisti.isEmpty())}">
+        <p style="color: #c53030; text-align: center; padding: 20px;">
+            Nessun acquisto trovato per l'email: <strong th:text="${searchQuery}">utente@email.it</strong>
+        </p>
+    </div>
+
+    <div th:if="${hasSearched && acquisti != null && !acquisti.isEmpty()}">
+        <div th:each="acquisto : ${acquisti}" class="acquisto-card" style="border: 1px solid #ddd; border-radius: 8px; margin-bottom: 25px; background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+            <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+                <div>
+                    <strong style="font-size: 1.1rem; color: #00796b;">Acquisto #<span th:text="${acquisto.id}">1</span></strong>
+                    <br>
+                    <span style="font-size: 0.9rem; color: #555;">Cliente: <strong th:text="${acquisto.utenteEmail}">email</strong> | Data: <span th:text="${acquisto.dataAcquisto}">data</span></span>
+                </div>
+                <div style="font-size: 1.1rem; font-weight: bold; color: #2d3748;">
+                    Totale: <span th:text="${#numbers.formatCurrency(acquisto.totale)}">€ 0.00</span>
+                </div>
+            </div>
+
+            <div style="padding: 15px;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #eee; text-align: left; background-color: #fcfcfc;">
+                            <th style="padding: 10px;">ID Biglietto</th>
+                            <th style="padding: 10px;">Spettacolo</th>
+                            <th style="padding: 10px;">Data Replica</th>
+                            <th style="padding: 10px;">Settore</th>
+                            <th style="padding: 10px;">Prezzo</th>
+                            <th style="padding: 10px;">Codice QR</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="biglietto : ${acquisto.biglietti}" style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 10px;" th:text="${biglietto.id}">1</td>
+                            <td style="padding: 10px; font-weight: 500;" th:text="${biglietto.spettacoloTitolo}">Titolo Spettacolo</td>
+                            <td style="padding: 10px;" th:text="${biglietto.dataReplica}">01/01/2026 21:00</td>
+                            <td style="padding: 10px;" th:text="${biglietto.settoreNome}">Platea</td>
+                            <td style="padding: 10px;" th:text="${#numbers.formatCurrency(biglietto.prezzoPagato)}">€ 25.00</td>
+                            <td style="padding: 10px; font-family: monospace; font-size: 0.85rem;" th:text="${biglietto.qrCode}">UUID</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Tasto Modifica Ordine -->
+                <div style="margin-top: 10px;">
+                    <button type="button" 
+                            th:onclick="|toggleModifica('pannello-modifica-' + ${acquisto.id}, this)|" 
+                            style="background-color: #e0f2f1; color: #00796b; border: 1px solid #00796b; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                        ✏️ Modifica Ordine
+                    </button>
+
+                    <!-- Sezione a comparsa per aggiungere biglietti -->
+                    <div th:id="'pannello-modifica-' + ${acquisto.id}" 
+                         class="pannello-modifica" 
+                         style="display: none; margin-top: 15px; padding: 15px; background-color: #fafafa; border: 1px dashed #00796b; border-radius: 8px;">
+                        <h4 style="margin: 0 0 10px 0; color: #00796b;">Aggiungi Biglietto all'Ordine</h4>
+                        <div th:if="${acquisto.settoriDisponibili == null || acquisto.settoriDisponibili.isEmpty()}">
+                            <p style="color: #888;">Nessun settore disponibile per questa replica.</p>
+                        </div>
+                        <form th:if="${acquisto.settoriDisponibili != null && !acquisto.settoriDisponibili.isEmpty()}" 
+                              th:action="@{/acquisti/{id}/biglietti(id=${acquisto.id})}" 
+                              method="post" 
+                              style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <input type="hidden" name="query" th:value="${searchQuery}" />
+                            <label style="font-weight: 500;">Seleziona Settore:</label>
+                            <select name="disponibilitaSettoreId" required style="padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; min-width: 250px;">
+                                <option value="" disabled selected>-- Scegli settore --</option>
+                                <option th:each="s : ${acquisto.settoriDisponibili}" 
+                                        th:value="${s.id}" 
+                                        th:disabled="${s.postiDisponibili <= 0}"
+                                        th:text="|${s.settoreNome} - € ${s.prezzo} (${s.postiDisponibili} posti disponibili)|">
+                                </option>
+                            </select>
+                            <button type="submit" style="background-color: #00796b; color: white; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                + Conferma Aggiunta Biglietto
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Nuovo Spettacolo – Admin</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; margin: 0; }
+        .header { background-color: #4a148c; color: white; padding: 15px 20px; text-align: center; }
+        .container { max-width: 900px; margin: 20px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ccc; box-sizing: border-box; }
+        .btn { padding: 10px 15px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; border: none; cursor: pointer; }
+        .btn-primary { background-color: #673ab7; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-add { background-color: #4caf50; color: white; }
+        .btn-remove { background-color: #f44336; color: white; }
+        .replica-card, .disp-card { border: 1px solid #ddd; border-radius: 6px; padding: 15px; margin-top: 15px; }
+        .hidden { display: none; }
+        .alert { padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Crea Nuovo Spettacolo</h1>
+</div>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <form th:action="@{/spettacoli}" th:object="${spettacoloForm}" method="post">
+        <div class="form-group">
+            <label for="titolo">Titolo Spettacolo</label>
+            <input type="text" id="titolo" th:field="*{titolo}" required>
+        </div>
+        <div class="form-group">
+            <label for="descrizione">Descrizione</label>
+            <textarea id="descrizione" th:field="*{descrizione}" rows="3"></textarea>
+        </div>
+
+        <hr>
+        <h3>Repliche (Date)</h3>
+        <div id="repliche-container">
+            <!-- Le repliche verranno aggiunte qui da JavaScript -->
+        </div>
+        <button type="button" class="btn btn-add" onclick="addReplica()">+ Aggiungi Replica</button>
+
+        <hr>
+        <div style="margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">Salva Spettacolo</button>
+            <a th:href="@{/admin_dashboard}" class="btn btn-secondary">Annulla</a>
+        </div>
+    </form>
+</div>
+
+<!-- Template per una nuova replica (nascosto) -->
+<div id="replica-template" class="hidden">
+    <div class="replica-card">
+        <button type="button" class="btn btn-remove" style="float: right;" onclick="this.parentElement.remove()">Rimuovi Replica</button>
+        <div class="form-group">
+            <label>Data e Ora</label>
+            <input type="datetime-local" name="repliche[__REPLICA_INDEX__].dataOra" required>
+        </div>
+        <div class="form-group">
+            <label>Durata (in minuti)</label>
+            <input type="number" name="repliche[__REPLICA_INDEX__].durataInMinuti" min="1" required>
+        </div>
+        <h4>Configurazione Settori per questa Replica</h4>
+        <div class="disponibilita-container">
+            <!-- Le disponibilità per questa replica verranno aggiunte qui -->
+        </div>
+        <button type="button" class="btn btn-add" style="background: #009688;" onclick="addDisponibilita(this, __REPLICA_INDEX__)">+ Aggiungi Settore</button>
+    </div>
+</div>
+
+<!-- Template per una nuova disponibilità (nascosto) -->
+<div id="disponibilita-template" class="hidden">
+    <div class="disp-card">
+        <button type="button" class="btn btn-remove" style="float: right; font-size: 0.8em; padding: 5px 8px;" onclick="this.parentElement.remove()">X</button>
+        <div class="form-group">
+            <label>Settore</label>
+            <select name="repliche[__REPLICA_INDEX__].disponibilita[__DISP_INDEX__].settoreId" required>
+                <option th:each="settore : ${tuttiSettori}" th:value="${settore.id}" th:text="${settore.nome}"></option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Posti in Vendita</label>
+            <input type="number" name="repliche[__REPLICA_INDEX__].disponibilita[__DISP_INDEX__].posti" min="0" required>
+        </div>
+        <div class="form-group">
+            <label>Prezzo</label>
+            <input type="number" name="repliche[__REPLICA_INDEX__].disponibilita[__DISP_INDEX__].prezzo" min="0" step="0.01" required>
+        </div>
+    </div>
+</div>
+
+
+<script th:inline="javascript">
+    let replicaIndex = 0;
+
+    function addReplica() {
+        const container = document.getElementById('repliche-container');
+        const template = document.getElementById('replica-template').innerHTML;
+        const newReplicaHtml = template.replace(/__REPLICA_INDEX__/g, replicaIndex);
+
+        // CORREZIONE: Usa insertAdjacentHTML per un inserimento pulito e affidabile
+        container.insertAdjacentHTML('beforeend', newReplicaHtml);
+
+        replicaIndex++;
+    }
+
+    function addDisponibilita(button, currentReplicaIndex) {
+        const container = button.previousElementSibling;
+        const dispIndex = container.children.length;
+
+        const template = document.getElementById('disponibilita-template').innerHTML;
+        let newDispHtml = template.replace(/__REPLICA_INDEX__/g, currentReplicaIndex);
+        newDispHtml = newDispHtml.replace(/__DISP_INDEX__/g, dispIndex);
+
+        // CORREZIONE: Usa insertAdjacentHTML anche qui
+        container.insertAdjacentHTML('beforeend', newDispHtml);
+    }
+
+    // Funzione per ripopolare il form in caso di errore di validazione
+    document.addEventListener('DOMContentLoaded', function() {
+        const formDTO = /*[[${spettacoloForm}]]*/ null;
+
+        if (formDTO && formDTO.repliche && formDTO.repliche.length > 0) {
+            formDTO.repliche.forEach((replica, rIndex) => {
+                addReplica();
+
+                const allRepliche = document.querySelectorAll('#repliche-container .replica-card');
+                const lastReplicaCard = allRepliche[allRepliche.length - 1];
+
+                if (replica.dataOra) {
+                    lastReplicaCard.querySelector('input[type="datetime-local"]').value = replica.dataOra.toString().substring(0, 16);
+                }
+                if (replica.durataInMinuti) {
+                    lastReplicaCard.querySelector('input[name*="durataInMinuti"]').value = replica.durataInMinuti;
+                }
+
+                if (replica.disponibilita && replica.disponibilita.length > 0) {
+                    const dispContainer = lastReplicaCard.querySelector('.disponibilita-container');
+                    const addButton = dispContainer.nextElementSibling;
+
+                    replica.disponibilita.forEach((disp, dIndex) => {
+                        addDisponibilita(addButton, rIndex);
+
+                        const allDisp = dispContainer.querySelectorAll('.disp-card');
+                        const lastDispCard = allDisp[allDisp.length - 1];
+
+                        if (disp.settoreId) {
+                            lastDispCard.querySelector('select').value = disp.settoreId;
+                        }
+                        if (disp.posti) {
+                            lastDispCard.querySelector('input[name*="posti"]').value = disp.posti;
+                        }
+                        if (disp.prezzo) {
+                            lastDispCard.querySelector('input[name*="prezzo"]').value = disp.prezzo;
+                        }
+                    });
+                }
+            });
+        }
+    });
+</script>
+
+</body>
+</html>

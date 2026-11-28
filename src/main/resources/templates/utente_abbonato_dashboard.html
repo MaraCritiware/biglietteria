@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Programmazione – Teatro Sicuro</title>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f4f9; color: #333; }
+        .header { background-color: #b11226; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; }
+        .container { max-width: 1000px; margin: 40px auto; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .btn { padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-block; background-color: #1976d2; color: white; border: none; cursor: pointer; }
+        .btn-secondary { background-color: #6c757d; }
+
+        #cart-container { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); cursor: pointer; }
+        #cart-icon { font-size: 1.8rem; }
+        #cart-count {
+            position: absolute; top: -5px; right: -10px;
+            background-color: #28a745; color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 0.8rem; font-weight: bold;
+            min-width: 20px; text-align: center; border: 2px solid #b11226;
+        }
+
+        .user-section { text-align: right; margin-bottom: 20px; font-size: 0.9rem; display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
+        .logout-link { color: #b11226; text-decoration: underline; background:none; border:none; cursor:pointer; padding: 0; font-size: 0.9rem; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Teatro Sicuro – Programmazione</h1>
+    <div id="cart-container" onclick="inviaCarrello()">
+        <span id="cart-icon">🛒</span>
+        <span id="cart-count">0</span>
+    </div>
+</div>
+
+<div class="container">
+    <div class="user-section" sec:authorize="isAuthenticated()">
+        <span>Benvenuto, <strong th:text="${#authentication.principal.claims['name'] ?: #authentication.name}">Utente</strong></span>
+        <a th:href="@{/acquisti/miei}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.8rem;">I Miei Acquisti</a>
+        <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
+            <button type="submit" class="logout-link">Esci</button>
+        </form>
+    </div>
+
+    <div th:if="${param.abbonamento}" style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px;">
+        🎉 <strong>Pagamento di € 49,90 confermato con successo!</strong> Da oggi sei un <strong>Utente Abbonato</strong>: hai diritto al 5% di sconto sui biglietti.
+    </div>
+
+    <!-- Banner Stato Abbonamento con Tasto Recesso -->
+    <div style="background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%); border: 1px solid #ffeeba; border-radius: 8px; padding: 15px 20px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h3 style="margin: 0 0 5px 0; color: #856404;">⭐ Abbonamento Teatro Sicuro Attivo</h3>
+            <p style="margin: 0; color: #856404; font-size: 0.95rem;">Godi del <strong>5% di sconto</strong> sui tuoi acquisti e dell'accesso ai settori riservati.</p>
+        </div>
+        <form th:action="@{/profilo/abbonamento/annulla}" method="post" onsubmit="return confirm('Sei sicuro di voler recedere dall\'abbonamento? Perderai il diritto agli sconti sui prossimi acquisti.');" style="margin: 0;">
+            <button type="submit" class="btn" style="background-color: #dc3545; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                Recedi dall'Abbonamento
+            </button>
+        </form>
+    </div>
+
+    <!-- Contenitore vuoto che verrà riempito da JavaScript -->
+    <div id="contenitore-spettacoli">
+        <!-- Il contenuto verrà caricato qui -->
+    </div>
+
+</div>
+
+<form id="carrello-form" th:action="@{/ordini/riepilogo}" method="post" style="display: none;"></form>
+
+<script>
+    function caricaSpettacoli() {
+        const container = document.getElementById('contenitore-spettacoli');
+        container.innerHTML = '<p>Caricamento in corso...</p>';
+
+        fetch('/components/lista-spettacoli')
+            .then(response => {
+                if (!response.ok) { throw new Error('Errore di rete'); }
+                return response.text();
+            })
+            .then(html => { container.innerHTML = html; })
+            .catch(error => {
+                console.error('Errore durante il caricamento del componente:', error);
+                container.innerHTML = '<p style="color: red;">Impossibile caricare la lista degli spettacoli.</p>';
+            });
+    }
+
+    // Carica automaticamente gli spettacoli quando la pagina è pronta
+    document.addEventListener('DOMContentLoaded', caricaSpettacoli);
+
+    // La logica del carrello rimane invariata
+    function getCart() { const cartJson = localStorage.getItem('biglietteriaCart'); return cartJson ? JSON.parse(cartJson) : {}; }
+    function saveCart(cart) { localStorage.setItem('biglietteriaCart', JSON.stringify(cart)); updateCartIcon(); }
+    function updateCartIcon() { const cart = getCart(); let totalItems = 0; for (const id in cart) { totalItems += cart[id].quantita; } document.getElementById('cart-count').textContent = totalItems; }
+    function inviaCarrello() { /* ... */ }
+    document.addEventListener('DOMContentLoaded', updateCartIcon);
+</script>
+
+</body>
+</html>

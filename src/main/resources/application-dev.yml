@@ -1,0 +1,90 @@
+server:
+  port: 8080
+  # Cambiamo da 'native' a 'framework' per usare il filtro di Spring Boot.
+  # 'native' si affida a Tomcat (RemoteIpValve) che spesso in Docker ignora gli header Forwarded
+  # se l'IP del container Nginx non è esplicitamente registrato tra i proxy fidati.
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        # Hardening cookie di sessione (NIST SC-28 / OWASP / CIS)
+        http-only: true
+        secure: true
+        same-site: lax
+
+spring:
+  # 1. Configurazione del Database (Datasource e JPA)
+  datasource:
+    # URL di connessione al container db_server (stessa rete Docker)
+    url: jdbc:postgresql://db_server:5432/biglietteria_db
+    driver-class-name: org.postgresql.Driver
+    # Credenziali hardcoded (corrispondono a POSTGRES_USER/PASSWORD nel docker-compose)
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: biglietteria
+            client-secret: ${keycloak.client-secret}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            # URL per il BROWSER (Tu): deve passare da Nginx per far funzionare il logout
+            authorization-uri: https://localhost/realms/biglietteria/protocol/openid-connect/auth
+
+            # URL per l'APP (Interno): l'app parla direttamente col container keycloak
+            token-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/token
+            jwk-set-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs
+            user-info-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/userinfo
+            # Questo serve a Spring per capire chi ha emesso il token
+            #issuer-uri: https://localhost/realms/biglietteria
+#            issuer-uri: http://localhost/realms/biglietteria
+            user-name-attribute: preferred_username
+
+  jpa:
+    hibernate:
+      # Aggiorna lo schema DB basandosi sulle Entity Java
+      #ddl-auto: update
+      ddl-auto: validate
+    properties:
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # 2. Configurazione LDAP (Spring Security)
+  ldap:
+    # URL di connessione al container ldap-server
+    urls: ldap://ldap-server:389
+    # Base DN (corrisponde a LDAP_DOMAIN=biglietteria.it nel docker-compose)
+    base: dc=biglietteria,dc=it
+
+    # Credenziali del Manager DN (per la ricerca interna degli utenti)
+    # Questa è la sezione che mancava e causava il crash.
+    username: cn=admin,dc=biglietteria,dc=it
+    # password fornita da Vault come spring.ldap.password
+app:
+  vault:
+    # Indirizzo del container Vault
+    addr: http://vault_server:8200
+
+    # Endpoint che genera le credenziali dinamiche
+    dbcreds:
+      path: database/creds/biglietteria-dyn
+
+  db:
+    rotateDelayMs: 39600000
+
+# Configurazione del client di amministrazione di Keycloak
+keycloak:
+  admin:
+    server-url: http://keycloak:8080
+    realm: biglietteria
+    client-id: biglietteria-admin-cli # O il client che hai configurato per l'amministrazione
+    # client-secret viene fornito da Vault come keycloak.admin.client-secret
+
+# Configurazione del Logging di base
+logging:
+  level:
+    root: INFO
+    org.springframework.security: TRACE
+    org.springframework.cloud.vault: DEBUG

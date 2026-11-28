@@ -1,0 +1,166 @@
+package com.teatro.sicuro.biglietteria.config;
+
+import com.teatro.sicuro.biglietteria.service.KeycloakAuthorizationService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
+
+    @Bean
+    public CustomAuthenticationSuccessHandler customAuthenticationSuccessHandler() {
+        return new CustomAuthenticationSuccessHandler();
+    }
+
+    @Bean
+    public AuthorizationManager<RequestAuthorizationContext> keycloakAuthorizationManager(
+            KeycloakAuthorizationService authorizationService,
+            OAuth2AuthorizedClientService clientService) {
+        
+        return (authenticationSupplier, requestContext) -> {
+            Authentication authentication = authenticationSupplier.get();
+            
+            if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+                return new AuthorizationDecision(false);
+            }
+
+            String accessToken = getAccessToken(authentication, clientService);
+            if (accessToken == null) {
+                return new AuthorizationDecision(false);
+            }
+
+            HttpServletRequest request = requestContext.getRequest();
+            String uri = request.getRequestURI();
+
+            boolean isPermitted = authorizationService.canAccess(accessToken, uri);
+            
+            return new AuthorizationDecision(isPermitted);
+        };
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService,
+            CustomAuthenticationSuccessHandler customAuthenticationSuccessHandler,
+            AuthorizationManager<RequestAuthorizationContext> keycloakAuthorizationManager
+    ) throws Exception {
+        http
+                // Protezione CSRF abilitata tramite cookie per compatibilità SPA / Thymeleaf (NIST SI-2 / OWASP)
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                )
+                .authorizeHttpRequests(auth -> auth
+                        // Permettiamo l'accesso agli URL dei componenti, poiché sono protetti
+                        // dalla pagina che li include (che è a sua volta protetta da UMA).
+                        .requestMatchers("/", "/index.html", "/favicon.ico","/error", "/access-denied", "/components/**", "/css/**", "/js/**", "/img/**", "/.well-known/**").permitAll()
+                        .anyRequest().access(keycloakAuthorizationManager)
+                )
+                .oauth2Login(oauth -> oauth
+                        .userInfoEndpoint(userInfo -> userInfo.oidcUserService(oidcUserService))
+                        .successHandler(customAuthenticationSuccessHandler)
+                )
+                .logout(logout -> logout
+                        .logoutSuccessHandler((request, response, authentication) -> {
+                            String logoutUrl = "http://localhost/realms/biglietteria/protocol/openid-connect/logout"
+                                    + "?post_logout_redirect_uri=https://localhost/"
+                                    + "&client_id=biglietteria";
+                            response.sendRedirect(logoutUrl);
+                        })
+                        .permitAll()
+                )
+                .exceptionHandling(exceptions -> exceptions
+                    .accessDeniedPage("/access-denied")
+                );
+        return http.build();
+    }
+
+    @Bean
+    public OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService(JwtDecoder jwtDecoder) {
+        OidcUserService delegate = new OidcUserService();
+        return (userRequest) -> {
+            OidcUser oidcUser = delegate.loadUser(userRequest);
+            Jwt jwt = jwtDecoder.decode(userRequest.getAccessToken().getTokenValue());
+
+            logger.info("[DEBUG-JWT] Claims del token ricevute: {}", jwt.getClaims());
+
+            Set<GrantedAuthority> mappedAuthorities = new HashSet<>();
+            
+            Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+            if (realmAccess != null && realmAccess.get("roles") instanceof List) {
+                ((List<String>) realmAccess.get("roles")).forEach(roleName ->
+                    mappedAuthorities.add(new SimpleGrantedAuthority("ROLE_" + roleName))
+                );
+            }
+
+            Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
+            if (resourceAccess != null && resourceAccess.get("biglietteria") instanceof Map) {
+                Map<String, Object> clientAccess = (Map<String, Object>) resourceAccess.get("biglietteria");
+                if (clientAccess.get("roles") instanceof List) {
+                    ((List<String>) clientAccess.get("roles")).forEach(roleName ->
+                        mappedAuthorities.add(new SimpleGrantedAuthority("ROLE_" + roleName))
+                    );
+                }
+            }
+            
+            return new DefaultOidcUser(mappedAuthorities, oidcUser.getIdToken(), oidcUser.getUserInfo());
+        };
+    }
+
+    @Bean
+    public JwtDecoder jwtDecoder() {
+        return NimbusJwtDecoder.withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs").build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    private String getAccessToken(Authentication authentication, OAuth2AuthorizedClientService clientService) {
+        if (authentication instanceof OAuth2AuthenticationToken token) {
+            OAuth2AuthorizedClient client = clientService.loadAuthorizedClient(
+                token.getAuthorizedClientRegistrationId(),
+                token.getName()
+            );
+            if (client != null && client.getAccessToken() != null) {
+                return client.getAccessToken().getTokenValue();
+            }
+        }
+        return null;
+    }
+}
