@@ -1,0 +1,9 @@
+flowchart LR
+    subgraph FIPS["Categorizzazione Sistema Teatro Sicuro — FIPS 199: MODERATE"]
+        direction TB
+        D1["1. Identita Utenti e Ruoli\n(Keycloak + OpenLDAP + tabella utenti)\nC: Moderate | I: Moderate | A: Moderate"]
+        D2["2. Ordini e Biglietti\n(tabelle acquisti, biglietti, qr_code, prezzi)\nC: Moderate | I: Moderate | A: Moderate"]
+        D3["3. Catalogo Spettacoli e Repliche\n(spettacoli, repliche, settori, disponibilita)\nC: Low | I: Moderate | A: Moderate"]
+        D4["4. Segreti Infrastrutturali\n(Vault KV, Credenziali DB JIT, Chiavi TLS)\nC: Moderate | I: Moderate | A: Moderate"]
+        D5["5. Metadati Pagamento PSP (Futuro)\n(orderId, pspTransactionId, stato, importo)\nNO PAN / NO CVV\nC: Moderate | I: Moderate | A: Moderate"]
+    end

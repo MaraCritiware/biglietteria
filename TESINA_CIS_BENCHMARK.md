@@ -605,7 +605,77 @@ A completamento della transizione, è stato attivato e collaudato il motore `dat
 
 ---
 
-## 6. Conclusioni
+## 6. Possibili Sviluppi Futuri: Integrazione di un Servizio di Pagamento Esterno (PSP)
+
+Allo stato attuale, il sistema *Teatro Sicuro* gestisce la conferma dell'ordine tramite flusso applicativo interno sincrono (`AcquistoController.confermaAcquisto` -> `AcquistoServiceImpl.creaAcquisto`), generando i titoli di accesso e decrementando i posti disponibili in un'unica transazione locale. Tra le possibili evoluzioni architetturali del progetto rientra l'integrazione di un **Payment Service Provider (PSP)** esterno ipotetico (es. Stripe, Nexi o PayPal) per la gestione dei pagamenti elettronici reali.
+
+### 6.1 Impatto sulla Categorizzazione FIPS 199 e sul Threat Model
+Secondo lo standard **FIPS 199**, il sistema è attualmente classificato con livello di impatto complessivo **MODERATE** (criterio *high-water mark* sui tre obiettivi di sicurezza: *Confidentiality*, *Integrity* e *Availability*). L'introduzione di un gateway di pagamento esterno modifica il modello delle minacce (*Threat Model*) in maniera differenziata a seconda del pattern di integrazione adottato:
+
+* **Modello raccomandato (*Hosted Checkout / Redirect / Tokenization*):**
+  L'applicazione `biglietteria` delega interamente la raccolta e l'elaborazione dei dati della carta di pagamento (PAN, CVV, scadenza) alla pagina ospitata dal PSP esterno, trattando esclusivamente metadati d'ordine (importo, valuta, stato transazione, ID riferimento).
+  * **Impatto FIPS 199:** La categorizzazione rimane di norma **`MODERATE`**. In ambito FIPS 199, il livello `HIGH` è riservato a scenari con impatti catastrofici (perdita di vite umane, compromissione di infrastrutture critiche o collasso finanziario sistemico); per una biglietteria che non custodisce dati di carte di credito, la compromissione di integrità e riservatezza delle transazioni resta coerente con un impatto `MODERATE` (riducendo altresì lo scope normativo **PCI-DSS** al profilo minimo *SAQ A*).
+* **Modello sconsigliato (*Direct Card Processing*):**
+  La raccolta diretta dei numeri di carta da parte del backend Spring Boot o la loro persistenza su PostgreSQL innalzerebbe drasticamente il rischio su *Confidentiality* e *Integrity*, imponendo l'intero perimetro di conformità PCI-DSS (*SAQ D*) e l'adozione di meccanismi avanzati di cifratura, segmentazione e audit di livello superiore.
+
+Pur mantenendo la baseline FIPS 199 **MODERATE**, l'aggiunta di un PSP introduce due variazioni rilevanti nell'analisi dei rischi (es. in IriusRisk):
+1. **Nuovo *Information Type* (NIST SP 800-60):** introduzione di dati relativi a transazioni finanziarie e riconciliazione pagamenti, con particolare enfasi sull'obiettivo di **Integrità** (prevenzione della manomissione di importi, sconti e stati d'ordine) e **Non-Ripudio**.
+2. **Estensione del *System Boundary*:** comparsa di un attore esterno fuori dal perimetro controllato, con comunicazioni *outbound* verso le API del PSP e *inbound* asincrone (Webhook) che attraversano il perimetro al di fuori della normale sessione utente OIDC/UMA.
+
+### 6.2 Architettura Ipotetica di Integrazione (Flusso Asincrono a Stati)
+Per integrare correttamente un PSP esterno senza introdurre vulnerabilità di *business logic* (es. emissione di biglietti senza pagamento effettivo), il flusso sincrono attuale dovrebbe evolvere in una **macchina a stati asincrona** (`PENDING_PAYMENT` → `PAID` / `FAILED` / `EXPIRED`):
+
+```text
+┌─────────┐             ┌───────────────────────┐             ┌───────────────────┐
+│ Utente  │             │ Spring Boot (Backend) │             │   PSP Esterno     │
+└────┬────┘             └───────────┬───────────┘             └─────────┬─────────┘
+     │  1. POST /acquisti           │                                   │
+     ├─────────────────────────────>│                                   │
+     │                              │ 2. Calcolo importo server-side    │
+     │                              │    + Stato PENDING_PAYMENT (TTL)  │
+     │                              │ 3. Crea Checkout Session (HTTPS)  │
+     │                              ├──────────────────────────────────>│
+     │  4. Redirect a Hosted Page   │<──────────────────────────────────┤
+     │<─────────────────────────────┤                                   │
+     │  5. Inserimento dati carta   │                                   │
+     ├──────────────────────────────┼──────────────────────────────────>│
+     │                              │  6. Webhook POST /webhooks/payment│
+     │                              │     (Payload firmato HMAC-SHA256) │
+     │                              │<──────────────────────────────────┤
+     │                              │ 7. Verifica firma, importo e      │
+     │                              │    idempotenza -> Stato PAID      │
+     │  8. Redirect a successUrl    │                                   │
+     │<─────────────────────────────┼───────────────────────────────────┤
+```
+
+Con riferimento all'architettura esistente di *Teatro Sicuro*, i principali punti di intervento sarebbero:
+
+1. **Logica Applicativa (`AcquistoController` e `AcquistoServiceImpl`):**
+   * Il totale dell'ordine e l'eventuale sconto abbonato devono essere calcolati **esclusivamente lato server** a partire dal database (`DisponibilitaSettore`), ignorando qualsiasi importo eventualmente trasmesso dal client.
+   * Alla creazione dell'ordine, i posti vengono **riservati temporaneamente** in stato `PENDING_PAYMENT` con una scadenza (`expiresAt`, es. 15 minuti); un job schedulato rilascia automaticamente i posti qualora il pagamento non si perfezioni entro il TTL, prevenendo attacchi DoS di esaurimento inventario.
+   * La conferma definitiva (`PAID`) e la generazione dei biglietti avvengono **solo alla ricezione del Webhook server-to-server** e in maniera **idempotente** (controllando l'univocità dell'ID transazione del PSP per evitare emissioni duplicate su retry di rete). Il redirect finale del browser verso `successUrl` ha valore esclusivamente informativo per la UI.
+2. **Gestione dei Segreti tramite HashiCorp Vault:**
+   * Le chiavi API del PSP e il *Webhook Signing Secret* vengono archiviati nel motore KV di Vault (`secret/biglietteria`), già protetto da autenticazione M2M **AppRole** e storage persistente cifrato, senza alcuna esposizione in chiaro nei file di configurazione o nel repository Git.
+3. **Configurazione di Spring Security (`SecurityConfig.java`):**
+   * Poiché le chiamate Webhook provengono dai server del PSP e sono prive di sessione utente OIDC, di cookie CSRF e di token UMA, l'endpoint dedicato (es. `/webhooks/payment`) richiede un'eccezione mirata rispetto a `CookieCsrfTokenRepository` e `keycloakAuthorizationManager`, compensata dalla **verifica crittografica obbligatoria della firma HMAC** sull'intero payload HTTP e di una finestra temporale anti-replay.
+4. **Reverse Proxy e Content Security Policy (`nginx.conf`):**
+   * Adottando il pattern di *redirect* completo verso la pagina ospitata dal PSP, la `Content-Security-Policy` restrittiva già configurata su Nginx (`default-src 'self' ...`) può restare sostanzialmente invariata (estendendo eventualmente solo `form-action` se il redirect avviene tramite POST). Qualora si integrassero SDK o iframe embedded del PSP, sarebbe invece necessario aggiornare in whitelist `script-src`, `frame-src` e `connect-src` limitandole al solo dominio ufficiale del provider.
+
+### 6.3 Nuovi Controlli di Sicurezza Richiesti (NIST SP 800-53 v5)
+Sebbene il livello FIPS 199 resti `MODERATE`, l'estensione del sistema al flusso di pagamento esterno rende necessario introdurre (o attivare rispetto a precedenti voci N/A) specifici controlli della baseline NIST SP 800-53 v5:
+
+| Area di Intervento | Controlli NIST SP 800-53 v5 | Requisito Applicativo e Architetturale |
+| :--- | :--- | :--- |
+| **Integrità e Autenticazione Webhook** | **SC-8, SC-13, SI-7, IA-5** | Verifica obbligatoria della firma crittografica (HMAC-SHA256) e del timestamp anti-replay su ogni notifica dal PSP; validazione rigorosa dei certificati TLS 1.2/1.3 anche per le chiamate *outbound*. |
+| **Gestione Chiavi e Segreti PSP** | **SC-12, SC-28** | Custodia e rotazione periodica di API Key e Webhook Secret tramite HashiCorp Vault (AppRole), evitando variabili statiche in chiaro. |
+| **Integrità della Business Logic e Controllo Accessi** | **SI-10, AC-3** | Calcolo dei prezzi solo lato server; verifica di congruenza tra importo/valuta attesi e quelli notificati dal PSP; gestione idempotente delle transazioni; verifica della titolarità dell'ordine per prevenire IDOR. |
+| **Audit Trail delle Transazioni** | **AU-2, AU-3, AU-12** | Registrazione strutturata di tutti gli eventi critici (`PAYMENT_INITIATED`, `WEBHOOK_SIGNATURE_INVALID`, `PAYMENT_CONFIRMED`, `ORDER_EXPIRED`) con `orderId` e `pspTransactionId`, escludendo e mascherando sempre segreti o token dai log. |
+| **Protezione Perimetrale e Anti-DoS** | **SC-5, SC-7, SI-2** | Rate limiting dedicato su creazione sessioni di checkout e sull'endpoint webhook; regole di *egress filtering* verso i soli domini del PSP; aggiornamento controllato degli header CSP in Nginx. |
+| **Governance Fornitori e Resilienza** | **SA-9, CA-3, SI-17** | Valutazione della conformità PCI-DSS e degli SLA del PSP esterno; adozione di timeout, *circuit breaker* sulle chiamate HTTP verso il gateway e job di riconciliazione/sblocco degli ordini scaduti. |
+
+---
+
+## 7. Conclusioni
 
 L'integrazione tra la modellazione delle minacce formale basata su **NIST SP 800-53 v5** (effettuata tramite IriusRisk) e l'applicazione tecnica dei **CIS Benchmarks** (CIS Docker e CIS Nginx) ha permesso di trasformare l'architettura di *Teatro Sicuro* da una configurazione di sviluppo standard a un ambiente ingegnerizzato secondo criteri di sicurezza industriale.
 
