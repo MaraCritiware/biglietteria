@@ -104,7 +104,9 @@
 </div>
 
 <!-- AGGIORNATO: punta al nuovo URL generico gestito da AcquistoController -->
-<form id="carrello-form" th:action="@{/ordini/riepilogo}" method="post" style="display: none;"></form>
+<form id="carrello-form" th:action="@{/ordini/riepilogo}" method="post" style="display: none;">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+</form>
 
 <script>
     function getCart() {
@@ -155,7 +157,7 @@
     function inviaCarrello() {
         const cart = getCart();
         const form = document.getElementById('carrello-form');
-        form.innerHTML = '';
+        form.querySelectorAll('input[name^="articoli["]').forEach(el => el.remove());
         let index = 0;
         let hasItems = false;
 

@@ -605,11 +605,163 @@ A completamento della transizione, è stato attivato e collaudato il motore `dat
 
 ---
 
-## 6. Possibili Sviluppi Futuri: Integrazione di un Servizio di Pagamento Esterno (PSP)
+## 6. Identità federata con Keycloak e Google
+
+### 6.1 Obiettivo della federazione e Single Sign-On
+
+Un utente di *Teatro Sicuro* può scegliere «Accedi con Google» e ritrovare i propri acquisti nella biglietteria. Come fa l'applicazione a riconoscerlo senza conoscere la sua password Google? La risposta sta in due relazioni di fiducia. Keycloak accetta da Google informazioni sull'identità autenticata. La biglietteria, a sua volta, riconosce l'identità che Keycloak le presenta nel realm `biglietteria`, ossia il dominio in cui gestisce utenti, client e ruoli.
+
+La **federazione** consente di utilizzare un'identità gestita da un altro sistema. Il **Single Sign-On** (SSO) consente di riutilizzare una sessione di autenticazione già attiva. Per esempio, Google può riconoscere una sessione aperta nel browser e proporre la scelta dell'account senza richiedere nuovamente la password. Anche Keycloak gestisce una propria sessione SSO. La scadenza di una sessione e la revoca del consenso OAuth sono operazioni distinte.
+
+### 6.2 Utenti locali, directory LDAP e Identity Brokering
+
+| Modalità | Come Keycloak riconosce l'utente | Dove avviene la verifica delle credenziali |
+|---|---|---|
+| Account locale | Consulta l'account del realm | In Keycloak |
+| User Federation con OpenLDAP | Usa il provider LDAP configurato per accedere alla directory | Nella directory LDAP per le credenziali LDAP |
+| Identity Brokering con Google | Reindirizza il browser a Google e associa l'identità restituita a un account del realm | Presso Google |
+
+Nel terzo caso Keycloak svolge il ruolo di **broker**, cioè di intermediario tra due sistemi di identità. Google gestisce l'autenticazione dell'account esterno. Il realm rimane responsabile dell'identità presentata alla biglietteria e dei ruoli applicativi.
+
+### 6.3 OAuth 2.0 e OpenID Connect
+
+OAuth 2.0 disciplina il rilascio di autorizzazioni per accedere a risorse. OpenID Connect (OIDC) aggiunge un livello di autenticazione. Nel progetto lo scope `openid` richiede il flusso OIDC, mentre `profile` ed `email` richiedono informazioni sul profilo e sull'indirizzo di posta.
+
+| Elemento | Funzione nel flusso |
+|---|---|
+| Authorization code | Codice temporaneo monouso che il browser consegna al client tramite un reindirizzamento. Il server lo scambia con i token. |
+| ID token | Comunica al client l'identità autenticata. Tra le informazioni rilevanti figurano l'emittente (`iss`), il soggetto (`sub`), il destinatario (`aud`) e la scadenza (`exp`). |
+| Access token | Consente di accedere alle risorse autorizzate. Quello emesso da Keycloak contiene anche i ruoli utilizzati dalla biglietteria. |
+| `state` | Consente al client di correlare una risposta alla richiesta di login avviata nella stessa sessione e contribuisce alla protezione contro il CSRF. |
+
+Il client ID identifica l'applicazione registrata. Il client secret autentica il client riservato nello scambio tra server. L'utente inserisce le eventuali credenziali Google sulla pagina di Google.
+
+### 6.4 Due registrazioni e due indirizzi di ritorno
+
+La stessa istanza di Keycloak agisce da **client verso Google** e da **provider verso Spring Boot**. Ciascun client ha credenziali proprie e un indirizzo al quale ricevere il codice, detto *redirect URI* o *callback*.
+
+| Provider che emette il codice | Client che lo riceve | Callback esterno del laboratorio |
+|---|---|---|
+| Google | `keycloak-biglietteria` in Google Cloud | `https://localhost/realms/biglietteria/broker/google/endpoint` |
+| Keycloak | `biglietteria` nel realm omonimo | `https://localhost/login/oauth2/code/keycloak` |
+
+Il primo percorso termina sul broker e il secondo su Spring Security. Nginx espone entrambi su HTTPS. In [nginx.conf](nginx/nginx.conf) la regola per `/realms/` inoltra il primo a Keycloak e comunica il protocollo esterno tramite `X-Forwarded-Proto`. La regola generale instrada il secondo verso l'applicazione. Il [diagramma di sequenza 07](diagrammi_threat_modeling/07_seq_keycloak_completo_google_federation.pdf) mostra le interazioni complete.
+
+### 6.5 Configurazione del progetto Google Cloud
+
+La procedura seguente ricostruisce l'integrazione a partire dalla schermata di Google Cloud e dalla configurazione persistita. Descrive come riprodurla in laboratorio. Nel progetto esistente il client è già registrato.
+
+1. Nel realm `biglietteria` aprire **Identity providers → Google** e individuare il redirect URI generato con alias `google`. Controllare che corrisponda all'indirizzo HTTPS pubblico riportato nella prima riga della tabella.
+2. In Google Cloud selezionare il progetto `biglietteria-sso`. Per una nuova installazione configurare la schermata di consenso e il pubblico in **Google Auth Platform**, aggiungendo gli account di prova se richiesti dalla modalità di pubblicazione.
+3. In **Client** creare un client di tipo **Applicazione web** con nome `keycloak-biglietteria`. Inserire il callback del broker tra gli URI di reindirizzamento autorizzati e salvare.
+
+La console mostra anche `https://localhost` tra le origini JavaScript autorizzate. Questo campo identifica un'origine web. L'indirizzo completo di ritorno, comprensivo del percorso, si configura separatamente.
+
+### 6.6 Credenziali del client Google
+
+Dopo la registrazione, trasferire il client ID e il client secret nei campi corrispondenti del provider Google in Keycloak. Conservare il segreto fuori dal repository e dalle evidenze sperimentali. Le credenziali OAuth di Spring Boot riguardano il secondo rapporto di fiducia e rimangono separate.
+
+La schermata di Google Cloud del 20 dicembre 2026 mostra un client web con segreto attivo e un solo callback autorizzato. Il confronto in sola lettura con il campo `clientId` del broker ha confermato la corrispondenza esatta degli identificativi. La verifica del segreto si è limitata alla sua presenza in Keycloak e allo stato mostrato da Google.
+
+### 6.7 Configurazione del provider in Keycloak
+
+In **Identity providers → Google** completare la configurazione e salvare. I valori rilevati nel database di Keycloak 26.5.4 sono riportati di seguito.
+
+| Impostazione | Valore rilevato | Effetto |
+|---|---|---|
+| Provider e alias | `google` | Identifica il connettore e determina il segmento del callback. |
+| Enabled | Attivo | Abilita l'uso del provider. |
+| Default scopes | `openid profile email` | Richiede l'identità e gli attributi di profilo ed email. |
+| Trust Email | Disattivato | Il broker non considera automaticamente verificata l'email per effetto di questa opzione. |
+| Store Tokens | Disattivato | Keycloak non conserva i token esterni nel collegamento federato per riutilizzarli in seguito. |
+
+Il realm conserva la configurazione nelle tabelle `IDENTITY_PROVIDER` e `IDENTITY_PROVIDER_CONFIG`. Questo spiega perché nel progetto Spring si trova la registrazione OIDC di Keycloak anche quando sullo schermo compare il pulsante Google.
+
+### 6.8 Sequenza di autenticazione con Authorization Code Flow
+
+1. **Avvio nella biglietteria.** Il pulsante di [index.html](src/main/resources/templates/index.html) richiama `/oauth2/authorization/keycloak`. Spring Security avvia una richiesta di autorizzazione verso il realm e conserva il contesto della richiesta in attesa del ritorno.
+2. **Scelta di Google.** L'utente seleziona Google sulla pagina di Keycloak. Il broker avvia una seconda richiesta di autorizzazione, con il client ID registrato su Google Cloud, il callback del broker e il proprio `state`.
+3. **Ritorno a Keycloak.** Google autentica l'utente e, se necessario, richiede il consenso. Il browser torna al broker con un primo codice, qui chiamato `G`. Keycloak deve correlare la risposta alla richiesta che ha avviato.
+4. **Scambio con Google.** Keycloak invia `G` all'endpoint HTTPS dei token di Google autenticandosi con le credenziali del client web. Il broker acquisisce l'identità esterna e risolve il collegamento con l'account del realm.
+5. **Ritorno alla biglietteria.** Keycloak riprende la richiesta del punto 1 ed emette un secondo codice, `K`, destinato a Spring. Il browser lo consegna a `/login/oauth2/code/keycloak` con lo `state` della richiesta iniziale.
+6. **Sessione applicativa.** Spring scambia `K` con Keycloak usando le proprie credenziali, carica l'utente OIDC e crea il contesto di sicurezza della sessione.
+
+I due codici hanno emittenti e destinatari differenti. Anche la verifica di `state` va eseguita separatamente per ciascuna coppia richiesta-risposta. I DevTools mostrano i reindirizzamenti del browser. Gli scambi dei codici con i token avvengono direttamente tra i server.
+
+In [application-dev.yml](src/main/resources/application-dev.yml) la richiesta di autorizzazione usa HTTPS su `localhost`, mentre Spring contatta gli endpoint token, chiavi pubbliche e UserInfo tramite `http://keycloak:8080`. La rete interna Docker del laboratorio lascia quindi questi tratti privi di cifratura TLS.
+
+### 6.9 Primo accesso e collegamento dell'account
+
+Al primo accesso Google, Keycloak cerca un collegamento tra l'identità esterna e un utente del realm. Se manca, il flusso *First Broker Login* governa la creazione di un account o la verifica necessaria per collegarne uno esistente. La sola coincidenza dell'email non dimostra il possesso dell'account preesistente. Occorre verificare nel realm quali passaggi di conferma siano effettivamente abilitati.
+
+La lettura di `FEDERATED_IDENTITY` ha rilevato due collegamenti Google. Ai successivi accessi il broker può usare il collegamento per ritrovare lo stesso utente, anche con *Store Tokens* disattivato. A rimanere memorizzata è l'associazione tra le identità.
+
+Questo ha una conseguenza concreta sugli acquisti. In [AcquistoController.java](src/main/java/com/teatro/sicuro/biglietteria/controller/AcquistoController.java) la conferma dell'ordine usa `principal.getName()` come identificativo e crea l'utente applicativo se manca. La consultazione dello storico utilizza la stessa chiave. Due modalità di accesso conducono quindi allo stesso storico quando risolvono lo stesso soggetto Keycloak.
+
+### 6.10 Autorizzazione UMA per identificativo di risorsa
+
+Per ogni richiesta protetta, Spring chiede a Keycloak **quale risorsa corrisponde all’URI** e poi **se l’utente può accedere a quella risorsa**. La decisione riguarda l’identificativo restituito da Keycloak. Spring non confronta localmente i ruoli dell’utente con un elenco di ruoli ammessi per l’URL.
+
+Dopo le eccezioni pubbliche, la regola `.anyRequest().access(keycloakAuthorizationManager)` in [SecurityConfig.java](src/main/java/com/teatro/sicuro/biglietteria/config/SecurityConfig.java) verifica la presenza di un utente autenticato e del relativo access token. Se manca uno dei due requisiti, nega l’accesso. Altrimenti passa il token e `request.getRequestURI()` a [KeycloakAuthorizationService.canAccess](src/main/java/com/teatro/sicuro/biglietteria/service/KeycloakAuthorizationService.java).
+
+Il percorso completo comprende due fasi logiche e tre chiamate HTTP. Il servizio non conserva in cache il token applicativo, l’ID della risorsa o l’esito della decisione.
+
+| Fase | Chiamata a Keycloak | Risultato utilizzato da Spring |
+|---|---|---|
+| 1a. Autenticazione dell’applicazione | `getAppToken()` invia una POST all’endpoint token con `grant_type=client_credentials` e le credenziali del client. | Un token del service account per interrogare la Protection API. |
+| 1b. Ricerca della risorsa | `discoverResourceId(uri)` usa il token applicativo per la GET a `/authz/protection/resource_set?uri=<URI>&matchingUri=true` nel realm. | Il primo ID restituito. Se la lista è vuota, l’accesso viene negato. |
+| 2. Verifica del permesso | `requestAuthorization(userAccessToken, resourceId)` invia una POST all’endpoint token con il **token dell’utente** come Bearer, grant `urn:ietf:params:oauth:grant-type:uma-ticket`, `audience` pari al client ID e `permission` pari all’ID trovato. | Keycloak valuta le policy. Spring interpreta una risposta HTTP 2xx come assenso e nega l’accesso in caso di rifiuto o errore. |
+
+Il token applicativo permette di individuare la risorsa. Il token utente identifica il soggetto per la decisione. Keycloak decide e Spring applica l’esito tramite `AuthorizationDecision`. La richiesta di permesso contiene il solo ID della risorsa, senza uno scope distinto per metodo HTTP. Se più risorse corrispondono allo stesso URI, conta la prima restituita. Questi aspetti vanno considerati nella configurazione delle risorse del realm.
+
+#### Uso dei ruoli dopo il login
+
+In [SecurityConfig.java](src/main/java/com/teatro/sicuro/biglietteria/config/SecurityConfig.java) il servizio `oidcUserService` decodifica l'access token di Keycloak, legge `realm_access.roles` e `resource_access.biglietteria.roles` e aggiunge il prefisso `ROLE_` per costruire le autorizzazioni Spring. Il `DefaultOidcUser` risultante usa per impostazione predefinita il soggetto `sub` come nome.
+
+I ruoli della sessione hanno tre usi applicativi distinti dalla decisione UMA sull’URI.
+
+| Funzione locale | Componente | Comportamento |
+|---|---|---|
+| Navigazione | `CustomAuthenticationSuccessHandler` | Seleziona la dashboard in base al ruolo prioritario. Anche la successiva richiesta alla dashboard è soggetta al controllo di accesso. |
+| Presentazione | Template Thymeleaf | `sec:authorize` regola la visibilità di elementi come i comandi amministrativi. La protezione dell’URL resta necessaria. |
+| Prezzo | `AcquistoController` e `AcquistoServiceImpl` | Il controller legge `ROLE_utente_abbonato` dalla sessione anche alla conferma. Il servizio applica il 5% di sconto al singolo biglietto selezionato. |
+
+Un utente base e un abbonato possono quindi essere entrambi autorizzati a confermare un ordine e pagare prezzi diversi. Il diritto allo sconto è una decisione locale basata sul ruolo. Se il ruolo cambia direttamente nel realm, occorre verificare quando la sessione applicativa recepisce la modifica.
+
+### 6.11 Contromisure IriusRisk per il provider esterno
+
+L'esportazione del 20 dicembre introduce sette controlli per *OpenID Connect Provider*, tutti classificati `Recommended` e `Not tested`. La tabella distingue le prove raccolte dalle verifiche ancora aperte. Gli identificativi hanno prefisso `C-OPENID-CONNECT-PROVIDER-`.
+
+| Controllo | Evidenza acquisita | Verifica da completare |
+|---|---|---|
+| CNT-01 Autenticazione client | Client web registrato e credenziali configurate | Documentare un accesso completo e la gestione del segreto. |
+| CNT-02 HTTPS | Callback HTTPS e TLS configurato sul proxy | Verificare certificato e reindirizzamenti effettivi. Considerare separatamente il traffico interno. |
+| CNT-03 Client ID | Identificativi coincidenti nelle due configurazioni | Confrontare il valore inviato nel browser. La validazione lato Google è delegata al provider. |
+| CNT-04 Revoca | Google documenta un endpoint di revoca | Provare la revoca con un account di laboratorio, distinguendola dal logout locale. |
+| CNT-05 CSRF | Il flusso prevede la correlazione tramite `state` | Controllare le due coppie di richieste e il rifiuto di risposte non correlate in laboratorio. |
+| CNT-06 Redirect URI | Un solo callback registrato, coincidente con quello previsto | Confrontarlo con `redirect_uri` nella richiesta verso Google. |
+| CNT-07 Eventi | Listener `jboss-logging` presente, salvataggio eventi del realm disabilitato | Configurare e verificare raccolta, accesso, protezione e scadenza degli eventi. |
+
+### 6.12 Protocollo di validazione sperimentale
+
+Le evidenze disponibili attestano la configurazione e la presenza di collegamenti federati. Per completare la verifica funzionale si propone la seguente prova ripetibile.
+
+1. Nel realm di laboratorio aprire **Realm settings → Events → User events settings**, attivare **Save events** e selezionare gli eventi di login, errore, broker, scambio codice e logout. Si propongono sette giorni di conservazione per coprire le prove del laboratorio.
+2. Con un account di prova avviare il login in una finestra privata, conservando la cronologia della scheda Network. Verificare client ID, callback, HTTPS e corrispondenza di `state` per ciascuna tratta. Ripetere in una sessione indipendente.
+3. Eseguire il logout e accedere di nuovo. Verificare che il soggetto del realm e lo storico dell'account di prova rimangano invariati e che una funzione riservata a un ruolo assente resti inaccessibile.
+4. Confrontare gli orari delle operazioni con **Events → User events**. Conservare esito e tipo di evento, oscurando identificativi personali, cookie, codici e token. Il broker osserva solo gli eventi che raggiungono Keycloak.
+
+Prima di allegare log alla relazione occorre considerare che `SecurityConfig.java` registra a livello INFO l'intero insieme dei claim del token. Si raccomanda di ridurre i dati registrati e verificare anche la presenza dei parametri dei callback nei log del proxy.
+
+**Riferimenti.** Il modello di fiducia segue la terminologia di [NIST SP 800-63C-4](https://pages.nist.gov/800-63-4/sp800-63c.html). Per la configurazione e il protocollo si rimanda al [manuale di Keycloak](https://www.keycloak.org/docs/latest/server_admin/index.html#_identity_broker), alla [guida Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect) e alla [procedura Google di revoca](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke). Le verifiche locali sono riepilogate nella [scheda delle contromisure](diagrammi_threat_modeling/08_verifica_google_oidc.md).
+
+---
+
+## 7. Possibili Sviluppi Futuri: Integrazione di un Servizio di Pagamento Esterno (PSP)
 
 Allo stato attuale, il sistema *Teatro Sicuro* gestisce la conferma dell'ordine tramite flusso applicativo interno sincrono (`AcquistoController.confermaAcquisto` -> `AcquistoServiceImpl.creaAcquisto`), generando i titoli di accesso e decrementando i posti disponibili in un'unica transazione locale. Tra le possibili evoluzioni architetturali del progetto rientra l'integrazione di un **Payment Service Provider (PSP)** esterno ipotetico (es. Stripe, Nexi o PayPal) per la gestione dei pagamenti elettronici reali.
 
-### 6.1 Impatto sulla Categorizzazione FIPS 199 e sul Threat Model
+### 7.1 Impatto sulla Categorizzazione FIPS 199 e sul Threat Model
 Secondo lo standard **FIPS 199**, il sistema è attualmente classificato con livello di impatto complessivo **MODERATE** (criterio *high-water mark* sui tre obiettivi di sicurezza: *Confidentiality*, *Integrity* e *Availability*). L'introduzione di un gateway di pagamento esterno modifica il modello delle minacce (*Threat Model*) in maniera differenziata a seconda del pattern di integrazione adottato:
 
 * **Modello raccomandato (*Hosted Checkout / Redirect / Tokenization*):**
@@ -622,7 +774,7 @@ Pur mantenendo la baseline FIPS 199 **MODERATE**, l'aggiunta di un PSP introduce
 1. **Nuovo *Information Type* (NIST SP 800-60):** introduzione di dati relativi a transazioni finanziarie e riconciliazione pagamenti, con particolare enfasi sull'obiettivo di **Integrità** (prevenzione della manomissione di importi, sconti e stati d'ordine) e **Non-Ripudio**.
 2. **Estensione del *System Boundary*:** comparsa di un attore esterno fuori dal perimetro controllato, con comunicazioni *outbound* verso le API del PSP e *inbound* asincrone (Webhook) che attraversano il perimetro al di fuori della normale sessione utente OIDC/UMA.
 
-### 6.2 Architettura Ipotetica di Integrazione (Flusso Asincrono a Stati)
+### 7.2 Architettura Ipotetica di Integrazione (Flusso Asincrono a Stati)
 Per integrare correttamente un PSP esterno senza introdurre vulnerabilità di *business logic* (es. emissione di biglietti senza pagamento effettivo), il flusso sincrono attuale dovrebbe evolvere in una **macchina a stati asincrona** (`PENDING_PAYMENT` → `PAID` / `FAILED` / `EXPIRED`):
 
 ```text
@@ -661,7 +813,7 @@ Con riferimento all'architettura esistente di *Teatro Sicuro*, i principali punt
 4. **Reverse Proxy e Content Security Policy (`nginx.conf`):**
    * Adottando il pattern di *redirect* completo verso la pagina ospitata dal PSP, la `Content-Security-Policy` restrittiva già configurata su Nginx (`default-src 'self' ...`) può restare sostanzialmente invariata (estendendo eventualmente solo `form-action` se il redirect avviene tramite POST). Qualora si integrassero SDK o iframe embedded del PSP, sarebbe invece necessario aggiornare in whitelist `script-src`, `frame-src` e `connect-src` limitandole al solo dominio ufficiale del provider.
 
-### 6.3 Nuovi Controlli di Sicurezza Richiesti (NIST SP 800-53 v5)
+### 7.3 Nuovi Controlli di Sicurezza Richiesti (NIST SP 800-53 v5)
 Sebbene il livello FIPS 199 resti `MODERATE`, l'estensione del sistema al flusso di pagamento esterno rende necessario introdurre (o attivare rispetto a precedenti voci N/A) specifici controlli della baseline NIST SP 800-53 v5:
 
 | Area di Intervento | Controlli NIST SP 800-53 v5 | Requisito Applicativo e Architetturale |
@@ -675,7 +827,7 @@ Sebbene il livello FIPS 199 resti `MODERATE`, l'estensione del sistema al flusso
 
 ---
 
-## 7. Conclusioni
+## 8. Conclusioni
 
 L'integrazione tra la modellazione delle minacce formale basata su **NIST SP 800-53 v5** (effettuata tramite IriusRisk) e l'applicazione tecnica dei **CIS Benchmarks** (CIS Docker e CIS Nginx) ha permesso di trasformare l'architettura di *Teatro Sicuro* da una configurazione di sviluppo standard a un ambiente ingegnerizzato secondo criteri di sicurezza industriale.
 

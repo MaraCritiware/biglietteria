@@ -33,6 +33,7 @@
 
     <!-- AGGIORNATO: punta al nuovo URL generico gestito da AcquistoController -->
     <form th:action="@{/acquisti}" method="post" th:object="${carrelloConfermato}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
         <table>
             <thead>
                 <tr>

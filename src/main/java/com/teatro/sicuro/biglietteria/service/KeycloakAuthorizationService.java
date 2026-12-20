@@ -53,7 +53,7 @@ public class KeycloakAuthorizationService {
             }
             return requestAuthorization(userAccessToken, resourceId);
         } catch (Exception e) {
-            logger.error("[AUTH-TEST] Errore durante il processo di autorizzazione UMA per l'URI: {}", uri, e);
+            logger.error("[AUTH-TEST] Errore durante il processo di autorizzazione UMA ({})", e.getClass().getSimpleName());
             return false;
         }
     }
@@ -111,16 +111,16 @@ public class KeycloakAuthorizationService {
             if (permitted) {
                 logger.info("[AUTH-TEST] Accesso CONSENTITO da Keycloak per la risorsa ID: {}", resourceId);
             } else {
-                logger.warn("[AUTH-TEST] Accesso NEGATO da Keycloak per la risorsa ID: {}. Dettagli: {}", resourceId, response.getBody());
+                logger.warn("[AUTH-TEST] Accesso NEGATO da Keycloak per la risorsa ID: {}. HTTP {}", resourceId, response.getStatusCode().value());
             }
             return permitted;
         } catch (HttpClientErrorException e) {
             // Keycloak risponde con 401/403 e un body tipo {"error":"access_denied","error_description":"not_authorized"}
             // quando l'utente non soddisfa la policy collegata alla resource.
-            logger.warn("[AUTH-TEST] Accesso NEGATO da Keycloak per la risorsa ID: {}. Dettagli Errore: {}", resourceId, e.getResponseBodyAsString());
+            logger.warn("[AUTH-TEST] Accesso NEGATO da Keycloak per la risorsa ID: {}. HTTP {}", resourceId, e.getStatusCode().value());
             return false;
         } catch (Exception e) {
-            logger.error("[AUTH-TEST] Errore imprevisto durante la richiesta di autorizzazione.", e);
+            logger.error("[AUTH-TEST] Errore imprevisto durante la richiesta di autorizzazione ({})", e.getClass().getSimpleName());
             return false;
         }
     }

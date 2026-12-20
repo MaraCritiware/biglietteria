@@ -2,8 +2,6 @@ package com.teatro.sicuro.biglietteria.config;
 
 import com.teatro.sicuro.biglietteria.service.KeycloakAuthorizationService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authorization.AuthorizationDecision;
@@ -30,6 +28,10 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,8 +40,6 @@ import java.util.Set;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-
-    private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
 
     @Bean
     public CustomAuthenticationSuccessHandler customAuthenticationSuccessHandler() {
@@ -80,6 +80,8 @@ public class SecurityConfig {
             AuthorizationManager<RequestAuthorizationContext> keycloakAuthorizationManager
     ) throws Exception {
         http
+                // Policy CORS esplicita (NIST SI-2 / IriusRisk C-SPRINGBOOT-APPLICATION-SERVER-CNT-06)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 // Protezione CSRF abilitata tramite cookie per compatibilità SPA / Thymeleaf (NIST SI-2 / OWASP)
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -96,7 +98,7 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutSuccessHandler((request, response, authentication) -> {
-                            String logoutUrl = "http://localhost/realms/biglietteria/protocol/openid-connect/logout"
+                            String logoutUrl = "https://localhost/realms/biglietteria/protocol/openid-connect/logout"
                                     + "?post_logout_redirect_uri=https://localhost/"
                                     + "&client_id=biglietteria";
                             response.sendRedirect(logoutUrl);
@@ -115,8 +117,6 @@ public class SecurityConfig {
         return (userRequest) -> {
             OidcUser oidcUser = delegate.loadUser(userRequest);
             Jwt jwt = jwtDecoder.decode(userRequest.getAccessToken().getTokenValue());
-
-            logger.info("[DEBUG-JWT] Claims del token ricevute: {}", jwt.getClaims());
 
             Set<GrantedAuthority> mappedAuthorities = new HashSet<>();
             
@@ -144,6 +144,20 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder() {
         return NimbusJwtDecoder.withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs").build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("https://localhost"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "HEAD"));
+        configuration.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN", "Accept"));
+        configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     @Bean
