@@ -1,0 +1,55 @@
+# Overlay facoltativo per docker-compose.yml. Quote iniziali da misurare.
+services:
+  nginx:
+    networks: [proxy_app, proxy_sso]
+    cpus: 0.75
+    pids_limit: 128
+  app_server:
+    networks: [proxy_app, app_sso, app_db, app_vault, app_ldap]
+    cpus: 1.5
+    pids_limit: 512
+  keycloak:
+    networks: [proxy_sso, app_sso, sso_db, sso_ldap]
+    cpus: 2.0
+    pids_limit: 512
+  keycloak_db:
+    networks: [sso_db]
+    cpus: 1.0
+    pids_limit: 256
+  db_server:
+    networks: [app_db, vault_db, admin_db]
+    cpus: 1.0
+    pids_limit: 256
+  pgadmin:
+    networks: [admin_db]
+    cpus: 0.75
+    pids_limit: 256
+  vault_server:
+    networks: [app_vault, vault_db, init_vault]
+    cpus: 1.0
+    pids_limit: 256
+  vault_init:
+    networks: [init_vault]
+    cpus: 0.5
+    pids_limit: 128
+  ldap-server:
+    networks: [app_ldap, sso_ldap, admin_ldap]
+    cpus: 0.75
+    pids_limit: 256
+  phpldapadmin:
+    networks: [admin_ldap]
+    cpus: 0.5
+    pids_limit: 128
+networks:
+  proxy_app: {}
+  proxy_sso: {}
+  app_sso: {internal: true}
+  app_db: {internal: true}
+  sso_db: {internal: true}
+  vault_db: {internal: true}
+  app_vault: {}
+  init_vault: {internal: true}
+  app_ldap: {internal: true}
+  sso_ldap: {internal: true}
+  admin_db: {}
+  admin_ldap: {}

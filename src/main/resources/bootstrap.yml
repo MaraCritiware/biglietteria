@@ -8,11 +8,11 @@ spring:
       app-role:
         role-id: ${SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID:}
         secret-id: ${SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID:}
-      host: ${SPRING_CLOUD_VAULT_HOST:vault_server}
+      host: ${SPRING_CLOUD_VAULT_HOST:vault-server}
       port: ${SPRING_CLOUD_VAULT_PORT:8200}
-      scheme: ${SPRING_CLOUD_VAULT_SCHEME:http}
+      scheme: ${SPRING_CLOUD_VAULT_SCHEME:https}
       ssl:
-        enabled: ${SPRING_CLOUD_VAULT_SSL_ENABLED:false}
+        enabled: ${SPRING_CLOUD_VAULT_SSL_ENABLED:true}
 
       kv:
         enabled: true

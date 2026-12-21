@@ -1,0 +1,35 @@
+name: teatro-account-monitor
+x-common: &common
+  build: .
+  image: teatro-account-monitor:local
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  mem_limit: 128m
+  cpus: 0.25
+  pids_limit: 32
+  logging:
+    driver: local
+    options: {max-size: "2m", max-file: "3"}
+services:
+  demo:
+    <<: *common
+    network_mode: none
+    volumes: ["./reports:/reports"]
+    command: ["demo"]
+  monitor:
+    <<: *common
+    profiles: [live]
+    restart: unless-stopped
+    networks: [sso]
+    environment:
+      INACTIVITY_DAYS: "90"
+    volumes:
+      - ./reports:/reports
+      - ./secret:/run/client-secret:ro
+      - ${HOME}/.config/biglietteria/tls/ca.crt:/run/ca.crt:ro
+    command: ["live"]
+networks:
+  sso:
+    external: true
+    name: ${SSO_NETWORK:-biglietteria_proxy_sso}

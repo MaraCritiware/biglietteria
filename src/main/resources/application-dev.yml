@@ -1,11 +1,16 @@
 server:
   port: 8080
+  ssl:
+    enabled: true
+    certificate: file:/etc/tls/server/server.crt
+    certificate-private-key: file:/etc/tls/server/server.key
   # Cambiamo da 'native' a 'framework' per usare il filtro di Spring Boot.
   # 'native' si affida a Tomcat (RemoteIpValve) che spesso in Docker ignora gli header Forwarded
   # se l'IP del container Nginx non è esplicitamente registrato tra i proxy fidati.
   forward-headers-strategy: framework
   servlet:
     session:
+      timeout: 30m  # Inattività locale, allineata al timeout SSO del laboratorio
       cookie:
         # Hardening cookie di sessione (NIST SC-28 / OWASP / CIS)
         http-only: true
@@ -16,7 +21,7 @@ spring:
   # 1. Configurazione del Database (Datasource e JPA)
   datasource:
     # URL di connessione al container db_server (stessa rete Docker)
-    url: jdbc:postgresql://db_server:5432/biglietteria_db
+    url: jdbc:postgresql://db-server:5432/biglietteria_db?sslmode=verify-full&sslrootcert=/etc/tls/ca.crt
     driver-class-name: org.postgresql.Driver
     # Credenziali hardcoded (corrispondono a POSTGRES_USER/PASSWORD nel docker-compose)
   security:
@@ -35,9 +40,9 @@ spring:
             authorization-uri: https://localhost/realms/biglietteria/protocol/openid-connect/auth
 
             # URL per l'APP (Interno): l'app parla direttamente col container keycloak
-            token-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/token
-            jwk-set-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs
-            user-info-uri: http://keycloak:8080/realms/biglietteria/protocol/openid-connect/userinfo
+            token-uri: https://keycloak:8443/realms/biglietteria/protocol/openid-connect/token
+            jwk-set-uri: https://keycloak:8443/realms/biglietteria/protocol/openid-connect/certs
+            user-info-uri: https://keycloak:8443/realms/biglietteria/protocol/openid-connect/userinfo
             # Questo serve a Spring per capire chi ha emesso il token
             #issuer-uri: https://localhost/realms/biglietteria
 #            issuer-uri: http://localhost/realms/biglietteria
@@ -54,7 +59,7 @@ spring:
   # 2. Configurazione LDAP (Spring Security)
   ldap:
     # URL di connessione al container ldap-server
-    urls: ldap://ldap-server:389
+    urls: ldaps://ldap-server:636
     # Base DN (corrisponde a LDAP_DOMAIN=biglietteria.it nel docker-compose)
     base: dc=biglietteria,dc=it
 
@@ -65,7 +70,7 @@ spring:
 app:
   vault:
     # Indirizzo del container Vault
-    addr: http://vault_server:8200
+    addr: https://vault-server:8200
 
     # Endpoint che genera le credenziali dinamiche
     dbcreds:
@@ -77,7 +82,7 @@ app:
 # Configurazione del client di amministrazione di Keycloak
 keycloak:
   admin:
-    server-url: http://keycloak:8080
+    server-url: https://keycloak:8443
     realm: biglietteria
     client-id: biglietteria-admin-cli # O il client che hai configurato per l'amministrazione
     # client-secret viene fornito da Vault come keycloak.admin.client-secret

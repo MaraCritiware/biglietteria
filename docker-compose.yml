@@ -1,6 +1,14 @@
 services:
   nginx:
-    image: nginx:alpine
+    networks:
+      proxy_app: {}
+      proxy_sso: {}
+    cpus: 0.75
+    pids_limit: 128
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: nginx:alpine@sha256:1d13701a5f9f3fb01aaa88cef2344d65b6b5bf6b7d9fa4cf0dca557a8d7702ba
     container_name: nginx_proxy
     security_opt:
       - no-new-privileges:true
@@ -10,22 +18,35 @@ services:
       - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/certs:/etc/nginx/certs:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/localhost:/etc/nginx/certs:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
     depends_on:
       - keycloak
       - app_server
 
   vault_server:
-    image: hashicorp/vault:1.15
+    networks:
+      app_vault: {aliases: [vault-server]}
+      vault_db: {aliases: [vault-server]}
+      init_vault: {aliases: [vault-server]}
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: hashicorp/vault:1.15@sha256:0450896c43b13879b19442b204ce29dd19b5a10fce43d5cf38af17da20f56f4d
     container_name: vault_server
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
     environment:
-      VAULT_ADDR: "http://127.0.0.1:8200"
+      VAULT_ADDR: "https://127.0.0.1:8200"
+      VAULT_CACERT: /etc/tls/ca.crt
     ports:
       - "127.0.0.1:8200:8200"
     volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/vault-server:/etc/tls/server:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
       - ./vault/config/vault.hcl:/vault/config/vault.hcl:ro
       - vault_data:/vault/data
     command: server
@@ -33,8 +54,15 @@ services:
       - IPC_LOCK
 
   vault_init:
+    networks:
+      init_vault: {}
+    cpus: 0.5
+    pids_limit: 128
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
     # Usiamo l'immagine Vault per eseguire la CLI
-    image: hashicorp/vault:latest
+    image: hashicorp/vault@sha256:5f244d447c6f90107149c9565da5ffedf847cec673ba0062a82fc3dd83c89e65
     container_name: vault_init
     restart: unless-stopped
     security_opt:
@@ -42,6 +70,7 @@ services:
     mem_limit: 256m
     volumes:
       # Monta lo script locale e le policy
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
       - ./vault/init.sh:/usr/local/bin/init.sh:ro
       - ./vault/policies:/vault/policies:ro
       - ./vault/keys:/vault/keys
@@ -49,6 +78,8 @@ services:
     depends_on:
       vault_server:
         condition: service_started
+      db_server:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "[ -f /tmp/vault_ready ] || exit 1"]
       interval: 2s
@@ -58,7 +89,8 @@ services:
     # Esegue lo script di inizializzazione
     command: sh /usr/local/bin/init.sh
     environment:
-      - VAULT_ADDR=http://vault_server:8200
+      - VAULT_ADDR=https://vault-server:8200
+      - VAULT_CACERT=/etc/tls/ca.crt
       - APPROLE_ROLE_ID=${SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID:?SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID non impostata in .env}
       - APPROLE_SECRET_ID=${SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID:?SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID non impostata in .env}
       - POSTGRES_DB=${POSTGRES_DB:-biglietteria_db}
@@ -69,7 +101,26 @@ services:
       - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET non impostata in .env}
 
   app_server:
+    networks:
+      proxy_app: {aliases: [app-server]}
+      app_sso: {aliases: [app-server]}
+      app_db: {aliases: [app-server]}
+      app_vault: {aliases: [app-server]}
+      app_ldap: {aliases: [app-server]}
+    cpus: 1.5
+    pids_limit: 512
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
     build: .
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m,mode=1777
+    cap_drop: [ALL]
+    volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/trust.p12:/etc/tls/trust.p12:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/app-server:/etc/tls/server:ro
     container_name: app_server
     security_opt:
       - no-new-privileges:true
@@ -77,17 +128,16 @@ services:
 #    command: ["sleep", "999999"]
     ports:
       - "127.0.0.1:8080:8080"
-    extra_hosts:
-      - "localhost:host-gateway"
     environment:
+      JAVA_TOOL_OPTIONS: "-Djavax.net.ssl.trustStore=/etc/tls/trust.p12 -Djavax.net.ssl.trustStorePassword=changeit"
       SPRING_PROFILES_ACTIVE: dev
       SPRING_CLOUD_VAULT_AUTHENTICATION: APPROLE
       SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: ${SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID:?SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID non impostata in .env}
       SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID: ${SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID:?SPRING_CLOUD_VAULT_APP_ROLE_SECRET_ID non impostata in .env}
-      SPRING_CLOUD_VAULT_HOST: vault_server
+      SPRING_CLOUD_VAULT_HOST: vault-server
       SPRING_CLOUD_VAULT_PORT: 8200
-      SPRING_CLOUD_VAULT_SCHEME: http
-      SPRING_CLOUD_VAULT_SSL_ENABLED: "false"
+      SPRING_CLOUD_VAULT_SCHEME: https
+      SPRING_CLOUD_VAULT_SSL_ENABLED: "true"
       SPRING_CLOUD_VAULT_DATABASE_ENABLED: "true"
     depends_on:
       vault_init:
@@ -100,8 +150,24 @@ services:
         condition: service_started
 
   db_server:
-    image: postgres:15-alpine
+    networks:
+      app_db: {aliases: [db-server]}
+      vault_db: {aliases: [db-server]}
+      admin_db: {aliases: [db-server]}
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: postgres:15-alpine@sha256:5fe8ca7fc662071188c30271cb870d1ce9a6ec4578c934b064697ae77a9241e1
     container_name: db_server
+    entrypoint: ["/bin/sh", "/opt/db-start.sh"]
+    command: ["postgres"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
@@ -110,12 +176,24 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER non impostata in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD non impostata in .env}
     volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/db-server:/etc/tls/server:ro
+      - ./ops/db-start.sh:/opt/db-start.sh:ro
+      - ./ops/pg_hba.conf:/opt/pg_hba.conf:ro
       - db_data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
 
   pgadmin:
-    image: dpage/pgadmin4
+    networks:
+      admin_db: {}
+    cpus: 0.75
+    pids_limit: 256
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: dpage/pgadmin4@sha256:5929bac24d91b5d7219686c8d66a703cd5851a498620bca4f5e4263873b015c0
     container_name: pgadmin_gui
+    volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
@@ -128,22 +206,45 @@ services:
       - db_server
 
   ldap-server:
-    image: osixia/openldap:1.3.0
+    networks:
+      app_ldap: {}
+      sso_ldap: {}
+      admin_ldap: {}
+    cpus: 0.75
+    pids_limit: 256
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: osixia/openldap:1.3.0@sha256:66bf8dafc3c47a387dfa9d87425acab96acd8a3f2a62a8f6393584c27777cb41
     container_name: ldap-server
+    entrypoint: ["/bin/sh", "/opt/ldap-start.sh"]
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
     environment:
+      LDAP_TLS: "true"
+      LDAP_TLS_VERIFY_CLIENT: try
       LDAP_DOMAIN: ${LDAP_DOMAIN:-biglietteria.it}
       LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:?LDAP_ADMIN_PASSWORD non impostata in .env}
     ports:
       - "127.0.0.1:389:389"
     volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ldap-server/server.crt:/etc/tls/ldap.crt:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ldap-server/server.key:/etc/tls/ldap.key:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
+      - ./ops/ldap-start.sh:/opt/ldap-start.sh:ro
       - ldap_data:/var/lib/ldap
       - ldap_config:/etc/ldap/slapd.d
 
   phpldapadmin:
-    image: osixia/phpldapadmin:0.9.0
+    networks:
+      admin_ldap: {}
+    cpus: 0.5
+    pids_limit: 128
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: osixia/phpldapadmin:0.9.0@sha256:d112b82be1336f91e028b0348755133fda333992355b533419355a65c32ff9ad
     container_name: phpldapadmin
     security_opt:
       - no-new-privileges:true
@@ -158,8 +259,22 @@ services:
         condition: service_started
 
   keycloak_db:
-    image: postgres:15-alpine
+    networks:
+      sso_db: {aliases: [keycloak-db]}
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: postgres:15-alpine@sha256:5fe8ca7fc662071188c30271cb870d1ce9a6ec4578c934b064697ae77a9241e1
     container_name: keycloak_db
+    entrypoint: ["/bin/sh", "/opt/db-start.sh"]
+    command: ["postgres"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
@@ -168,33 +283,52 @@ services:
       POSTGRES_USER: ${KEYCLOAK_DB_USER:?KEYCLOAK_DB_USER non impostata in .env}
       POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD non impostata in .env}
     volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/keycloak-db:/etc/tls/server:ro
+      - ./ops/db-start.sh:/opt/db-start.sh:ro
+      - ./ops/pg_hba.conf:/opt/pg_hba.conf:ro
       - keycloak_db_data:/var/lib/postgresql/data
 
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
+    networks:
+      proxy_sso: {}
+      app_sso: {}
+      sso_db: {}
+      sso_ldap: {}
+    cpus: 2.0
+    pids_limit: 512
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    image: quay.io/keycloak/keycloak@sha256:ae8efb0d218d8921334b03a2dbee7069a0b868240691c50a3ffc9f42fabba8b4
     container_name: keycloak
     security_opt:
       - no-new-privileges:true
     mem_limit: 1024m
     depends_on:
       keycloak_db:
-        condition: service_started
+        condition: service_healthy
       ldap-server:
         condition: service_started
     # Abilitiamo gli header del proxy come richiesto dalla guida
-    command: ["start-dev", "--proxy-headers=xforwarded"]
+    command: ["start", "--cache=local", "--proxy-headers=xforwarded", "--http-enabled=false"]
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:?KEYCLOAK_ADMIN non impostata in .env}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD non impostata in .env}
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://keycloak_db:5432/${KEYCLOAK_DB_NAME:-keycloak}
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME:-keycloak}?sslmode=verify-full&sslrootcert=/etc/tls/ca.crt
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER:?KEYCLOAK_DB_USER non impostata in .env}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD non impostata in .env}
       KC_HOSTNAME_STRICT: "false"
-      KC_HTTP_ENABLED: "true"
+      KC_HTTP_ENABLED: "false"
+      KC_HTTPS_CERTIFICATE_FILE: /etc/tls/server/server.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /etc/tls/server/server.key
+      KC_TRUSTSTORE_PATHS: /etc/tls/ca.crt
+    volumes:
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/keycloak:/etc/tls/server:ro
+      - ${TLS_DIR:-${HOME}/.config/biglietteria/tls}/ca.crt:/etc/tls/ca.crt:ro
       #KC_HOSTNAME: "https://localhost"
     ports:
-      - "127.0.0.1:8081:8080"
+      - "127.0.0.1:8081:8443"
 
 
 volumes:
@@ -203,3 +337,16 @@ volumes:
   ldap_data:
   ldap_config:
   vault_data:
+networks:
+  proxy_app: {}
+  proxy_sso: {}
+  app_sso: {internal: true}
+  app_db: {internal: true}
+  sso_db: {internal: true}
+  vault_db: {internal: true}
+  app_vault: {}
+  init_vault: {internal: true}
+  app_ldap: {internal: true}
+  sso_ldap: {internal: true}
+  admin_db: {}
+  admin_ldap: {}

@@ -54,13 +54,22 @@ public class AcquistoController {
         this.disponibilitaSettoreRepository = disponibilitaSettoreRepository;
     }
 
+    private static void validaCarrello(CarrelloDTO carrello) {
+        if (carrello.getArticoli() == null || carrello.getArticoli().isEmpty()
+                || carrello.getArticoli().stream().anyMatch(a -> a == null
+                || a.getDisponibilitaSettoreId() == null || a.getQuantita() < 1)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Carrello non valido");
+        }
+    }
+
     @PostMapping("/ordini/riepilogo") // Nuovo URL per il riepilogo del carrello
     public String riepilogoOrdine(@ModelAttribute CarrelloDTO carrello, Model model, Authentication authentication) {
+        validaCarrello(carrello);
         List<RiepilogoArticolo> articoliRiepilogo = new ArrayList<>();
         BigDecimal prezzoTotale = BigDecimal.ZERO;
 
         for (ArticoloCarrelloDTO articolo : carrello.getArticoli()) {
-            if (articolo.getQuantita() <= 0) continue;
             DisponibilitaSettore ds = disponibilitaSettoreRepository.findById(articolo.getDisponibilitaSettoreId())
                 .orElseThrow(() -> new RuntimeException("Disponibilità settore non trovata!"));
             BigDecimal prezzoArticolo = ds.getPrezzo().multiply(new BigDecimal(articolo.getQuantita()));
@@ -82,13 +91,13 @@ public class AcquistoController {
     public String confermaAcquisto(@ModelAttribute CarrelloDTO carrello,
                                    @RequestParam(name = "articoloIdScontato", required = false) Long articoloIdScontato,
                                    Authentication authentication) {
+        validaCarrello(carrello);
         OidcUser principal = (OidcUser) authentication.getPrincipal();
         String userId = principal.getName();
         utenteRepository.findById(userId).orElseGet(() ->
             utenteRepository.save(new Utente(userId, principal.getPreferredUsername(), principal.getEmail()))
         );
 
-        if (carrello.getArticoli() == null || carrello.getArticoli().isEmpty()) return "redirect:/spettacoli";
         
         Long replicaId = disponibilitaSettoreRepository.findById(carrello.getArticoli().get(0).getDisponibilitaSettoreId())
             .orElseThrow().getReplica().getId();
@@ -133,7 +142,8 @@ public class AcquistoController {
                                     @RequestParam("disponibilitaSettoreId") Long disponibilitaSettoreId,
                                     @RequestParam(name = "query", required = false) String query) {
         try {
-            acquistoService.aggiungiBigliettoAdAcquisto(id, disponibilitaSettoreId);
+            PrivilegedAudit.run(PrivilegedAudit.Action.AGGIUNGI_BIGLIETTO,
+                    () -> acquistoService.aggiungiBigliettoAdAcquisto(id, disponibilitaSettoreId));
             String redirectUrl = "redirect:/operatore_botteghino_dashboard?successo=true";
             if (query != null && !query.trim().isEmpty()) {
                 redirectUrl += "&query=" + java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8);

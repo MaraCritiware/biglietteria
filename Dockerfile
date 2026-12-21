@@ -14,12 +14,12 @@ COPY pom.xml .
 COPY src ./src
 
 # Compila l'applicazione (usando il comando 'mvn' installato)
-RUN mvn package -DskipTests
+RUN mvn -B package
 # NOTA: Abbiamo rimosso "./mvnw" e usato "mvn" al suo posto.
 
 # 2. Fase di Runtime (Runtime Stage)
 # Usiamo l'immagine JRE 17 Temurin Alpine
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre-alpine@sha256:2b4113ae80e31f103b284dd3bc3e008add670cf8555417b5b289fa1128f2f0a3
 
 # Hardening CIS Docker 4.1 / NIST PS-6: Creazione utente non privilegiato
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
@@ -34,4 +34,4 @@ USER appuser
 
 # Espone la porta e comando di avvio
 EXPOSE 8080
-CMD sleep 10 && java -jar /app/app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

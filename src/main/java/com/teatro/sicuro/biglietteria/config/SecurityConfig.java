@@ -2,6 +2,8 @@ package com.teatro.sicuro.biglietteria.config;
 
 import com.teatro.sicuro.biglietteria.service.KeycloakAuthorizationService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpMethod;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authorization.AuthorizationDecision;
@@ -77,7 +79,8 @@ public class SecurityConfig {
             HttpSecurity http,
             OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService,
             CustomAuthenticationSuccessHandler customAuthenticationSuccessHandler,
-            AuthorizationManager<RequestAuthorizationContext> keycloakAuthorizationManager
+            AuthorizationManager<RequestAuthorizationContext> keycloakAuthorizationManager,
+            TokenRevocationLogoutHandler revocationHandler
     ) throws Exception {
         http
                 // Policy CORS esplicita (NIST SI-2 / IriusRisk C-SPRINGBOOT-APPLICATION-SERVER-CNT-06)
@@ -87,9 +90,9 @@ public class SecurityConfig {
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 )
                 .authorizeHttpRequests(auth -> auth
-                        // Permettiamo l'accesso agli URL dei componenti, poiché sono protetti
-                        // dalla pagina che li include (che è a sua volta protetta da UMA).
-                        .requestMatchers("/", "/index.html", "/favicon.ico","/error", "/access-denied", "/components/**", "/css/**", "/js/**", "/img/**", "/.well-known/**").permitAll()
+                        .requestMatchers("/", "/index.html", "/favicon.ico", "/error", "/access-denied",
+                                "/css/**", "/js/**", "/img/**", "/.well-known/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/components/lista-spettacoli").permitAll()
                         .anyRequest().access(keycloakAuthorizationManager)
                 )
                 .oauth2Login(oauth -> oauth
@@ -97,6 +100,7 @@ public class SecurityConfig {
                         .successHandler(customAuthenticationSuccessHandler)
                 )
                 .logout(logout -> logout
+                        .addLogoutHandler(revocationHandler)
                         .logoutSuccessHandler((request, response, authentication) -> {
                             String logoutUrl = "https://localhost/realms/biglietteria/protocol/openid-connect/logout"
                                     + "?post_logout_redirect_uri=https://localhost/"
@@ -142,8 +146,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder() {
-        return NimbusJwtDecoder.withJwkSetUri("http://keycloak:8080/realms/biglietteria/protocol/openid-connect/certs").build();
+    public JwtDecoder jwtDecoder(@Value("${spring.security.oauth2.client.provider.keycloak.jwk-set-uri}") String jwks) {
+        return NimbusJwtDecoder.withJwkSetUri(jwks).build();
     }
 
     @Bean

@@ -1,0 +1,4 @@
+reports/
+secret
+.env
+__pycache__/

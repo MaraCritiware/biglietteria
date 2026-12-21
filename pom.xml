@@ -27,6 +27,7 @@
 		<url/>
 	</scm>
 	<properties>
+		<excluded.test.groups>integration</excluded.test.groups>
 		<java.version>17</java.version>
 	</properties>
 	<dependencies>
@@ -149,9 +150,9 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.2.5</version>
+                    <version>3.5.2</version>
                     <configuration>
-                        <skipTests>true</skipTests>
+                        <excludedGroups>${excluded.test.groups}</excludedGroups>
                     </configuration>
                 </plugin>
 
@@ -159,7 +160,14 @@
 		<plugin>
 			<groupId>org.owasp</groupId>
 			<artifactId>dependency-check-maven</artifactId>
-			<version>9.0.9</version>
+			<version>13.1.0</version>
+            <executions>
+                <execution>
+                    <id>analisi-dipendenze</id>
+                    <phase>verify</phase>
+                    <goals><goal>check</goal></goals>
+                </execution>
+            </executions>
 			<configuration>
 				<format>HTML</format>
 				<failBuildOnCVSS>8</failBuildOnCVSS>

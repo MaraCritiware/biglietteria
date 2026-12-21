@@ -28,7 +28,8 @@ public class ProfiloController {
     public String diventaAbbonato(Authentication authentication) {
         if (authentication instanceof OAuth2AuthenticationToken token) {
             String userId = token.getPrincipal().getName();
-            keycloakAdminService.promoteUserToAbbonato(userId);
+            PrivilegedAudit.run(PrivilegedAudit.Action.ATTIVA_ABBONAMENTO,
+                    () -> keycloakAdminService.promoteUserToAbbonato(userId));
             
             // Aggiorna la sessione di sicurezza corrente
             List<GrantedAuthority> updatedAuthorities = new ArrayList<>(token.getAuthorities());
@@ -45,7 +46,8 @@ public class ProfiloController {
     public String annullaAbbonamento(Authentication authentication) {
         if (authentication instanceof OAuth2AuthenticationToken token) {
             String userId = token.getPrincipal().getName();
-            keycloakAdminService.demoteUserFromAbbonato(userId);
+            PrivilegedAudit.run(PrivilegedAudit.Action.REVOCA_ABBONAMENTO,
+                    () -> keycloakAdminService.demoteUserFromAbbonato(userId));
             
             // Aggiorna la sessione di sicurezza corrente
             List<GrantedAuthority> updatedAuthorities = token.getAuthorities().stream()

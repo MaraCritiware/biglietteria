@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
+umask 077
 
 echo "==> [Vault Init] Controllo disponibilità di Vault..."
 
@@ -17,6 +18,7 @@ STATUS_OUTPUT=$(vault status 2>&1 || true)
 
 if echo "$STATUS_OUTPUT" | grep -q "Initialized.*false"; then
   echo "==> [Vault Init] Vault non è inizializzato. Avvio inizializzazione Shamir (1 key share)..."
+  if [ -s "$KEYS_FILE" ]; then echo "Chiavi preesistenti, controllare il volume Vault"; exit 1; fi
   vault operator init -key-shares=1 -key-threshold=1 > "$KEYS_FILE"
   echo "==> [Vault Init] Chiavi salvate in $KEYS_FILE"
 fi
@@ -58,12 +60,12 @@ vault secrets enable -path=secret kv-v2 2>/dev/null || true
 
 echo "==> [Vault Init] Scrittura dei segreti statici in secret/biglietteria..."
 vault kv put secret/biglietteria \
-    ldap.url="ldap://ldap-server:389" \
+    ldap.url="ldaps://ldap-server:636" \
     ldap.manager-dn="cn=admin,dc=biglietteria,dc=it" \
     spring.ldap.password="${LDAP_ADMIN_PASSWORD:?LDAP_ADMIN_PASSWORD non impostata}" \
     keycloak.client-secret="${KEYCLOAK_CLIENT_SECRET:?KEYCLOAK_CLIENT_SECRET non impostata}" \
     pippo="ciao pippo" \
-    keycloak.admin.server-url="http://keycloak:8080" \
+    keycloak.admin.server-url="https://keycloak:8443" \
     keycloak.admin.realm="biglietteria" \
     keycloak.admin.client-id="biglietteria-admin-cli" \
     keycloak.admin.client-secret="${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET non impostata}"
@@ -74,7 +76,7 @@ vault secrets enable -path=database database 2>/dev/null || true
 vault write database/config/postgres-dyn \
     plugin_name=postgresql-database-plugin \
     allowed_roles="biglietteria-dyn" \
-    connection_url="postgresql://{{username}}:{{password}}@db_server:5432/${POSTGRES_DB:-biglietteria_db}?sslmode=disable" \
+    connection_url="postgresql://{{username}}:{{password}}@db-server:5432/${POSTGRES_DB:-biglietteria_db}?sslmode=verify-full&sslrootcert=/etc/tls/ca.crt" \
     username="${POSTGRES_USER:?POSTGRES_USER non impostata}" \
     password="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD non impostata}"
 

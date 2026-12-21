@@ -1,0 +1,288 @@
+﻿NIST ID;Nome;Righe XLSX correlate;Riscontro nel mapping
+AC-1;Policy and Procedures;;Non citato
+AC-2;Account Management;;Non citato
+AC-2(1);Account Management | Automated System Account Management;;Non citato
+AC-2(2);Account Management | Automated Temporary and Emergency Account Management;;Non citato
+AC-2(3);Account Management | Disable Accounts;;Non citato
+AC-2(4);Account Management | Automated Audit Actions;;Non citato
+AC-2(5);Account Management | Inactivity Logout;;Non citato
+AC-2(13);Account Management | Disable Accounts for High-risk Individuals;;Non citato
+AC-3;Access Enforcement;45;Citato
+AC-4;Information Flow Enforcement;;Non citato
+AC-5;Separation of Duties;;Non citato
+AC-6;Least Privilege;27, 57, 76, 77, 78, 79, 80, 81;Citato
+AC-6(1);Least Privilege | Authorize Access to Security Functions;;Non citato
+AC-6(2);Least Privilege | Non-privileged Access for Nonsecurity Functions;;Non citato
+AC-6(5);Least Privilege | Privileged Accounts;;Non citato
+AC-6(7);Least Privilege | Review of User Privileges;;Non citato
+AC-6(9);Least Privilege | Log Use of Privileged Functions;;Non citato
+AC-6(10);Least Privilege | Prohibit Non-privileged Users from Executing Privileged Functions;;Non citato
+AC-7;Unsuccessful Logon Attempts;56;Citato
+AC-8;System Use Notification;;Non citato
+AC-11;Device Lock;;Non citato
+AC-11(1);Device Lock | Pattern-hiding Displays;;Non citato
+AC-12;Session Termination;129;Citato
+AC-14;Permitted Actions Without Identification or Authentication;;Non citato
+AC-17;Remote Access;;Non citato
+AC-17(1);Remote Access | Monitoring and Control;;Non citato
+AC-17(2);Remote Access | Protection of Confidentiality and Integrity Using Encryption;;Non citato
+AC-17(3);Remote Access | Managed Access Control Points;;Non citato
+AC-17(4);Remote Access | Privileged Commands and Access;;Non citato
+AC-18;Wireless Access;;Non citato
+AC-18(1);Wireless Access | Authentication and Encryption;;Non citato
+AC-18(3);Wireless Access | Disable Wireless Networking;;Non citato
+AC-19;Access Control for Mobile Devices;;Non citato
+AC-19(5);Access Control for Mobile Devices | Full Device or Container-based Encryption;;Non citato
+AC-20;Use of External Systems;;Non citato
+AC-20(1);Use of External Systems | Limits on Authorized Use;;Non citato
+AC-20(2);Use of External Systems | Portable Storage Devices — Restricted Use;;Non citato
+AC-21;Information Sharing;140;Citato
+AC-22;Publicly Accessible Content;167;Citato
+AT-1;Policy and Procedures;;Non citato
+AT-2;Literacy Training and Awareness;;Non citato
+AT-2(2);Literacy Training and Awareness | Insider Threat;;Non citato
+AT-2(3);Literacy Training and Awareness | Social Engineering and Mining;;Non citato
+AT-3;Role-based Training;;Non citato
+AT-4;Training Records;;Non citato
+AU-1;Policy and Procedures;;Non citato
+AU-2;Event Logging;;Non citato
+AU-3;Content of Audit Records;;Non citato
+AU-3(1);Content of Audit Records | Additional Audit Information;;Non citato
+AU-4;Audit Log Storage Capacity;;Non citato
+AU-5;Response to Audit Logging Process Failures;;Non citato
+AU-6;Audit Record Review, Analysis, and Reporting;;Non citato
+AU-6(1);Audit Record Review, Analysis, and Reporting | Automated Process Integration;;Non citato
+AU-6(3);Audit Record Review, Analysis, and Reporting | Correlate Audit Record Repositories;;Non citato
+AU-7;Audit Record Reduction and Report Generation;;Non citato
+AU-7(1);Audit Record Reduction and Report Generation | Automatic Processing;;Non citato
+AU-8;Time Stamps;;Non citato
+AU-9;Protection of Audit Information;;Non citato
+AU-9(4);Protection of Audit Information | Access by Subset of Privileged Users;;Non citato
+AU-11;Audit Record Retention;;Non citato
+AU-12;Audit Record Generation;46, 48;Citato
+CA-1;Policy and Procedures;;Non citato
+CA-2;Control Assessments;;Non citato
+CA-2(1);Control Assessments | Independent Assessors;;Non citato
+CA-3;Information Exchange;;Non citato
+CA-5;Plan of Action and Milestones;;Non citato
+CA-6;Authorization;;Non citato
+CA-7;Continuous Monitoring;;Non citato
+CA-7(1);Continuous Monitoring | Independent Assessment;;Non citato
+CA-7(4);Continuous Monitoring | Risk Monitoring;;Non citato
+CA-9;Internal System Connections;;Non citato
+CM-1;Policy and Procedures;;Non citato
+CM-2;Baseline Configuration;;Non citato
+CM-2(2);Baseline Configuration | Automation Support for Accuracy and Currency;;Non citato
+CM-2(3);Baseline Configuration | Retention of Previous Configurations;;Non citato
+CM-2(7);Baseline Configuration | Configure Systems and Components for High-risk Areas;;Non citato
+CM-3;Configuration Change Control;;Non citato
+CM-3(2);Configuration Change Control | Testing, Validation, and Documentation of Changes;;Non citato
+CM-3(4);Configuration Change Control | Security and Privacy Representatives;;Non citato
+CM-4;Impact Analyses;;Non citato
+CM-4(2);Impact Analyses | Verification of Controls;;Non citato
+CM-5;Access Restrictions for Change;;Non citato
+CM-6;Configuration Settings;28, 93, 94, 95, 96, 97, 98;Citato
+CM-7;Least Functionality;135, 158, 175;Citato
+CM-7(1);Least Functionality | Periodic Review;;Non citato
+CM-7(2);Least Functionality | Prevent Program Execution;;Non citato
+CM-7(5);Least Functionality | Authorized Software;;Non citato
+CM-8;System Component Inventory;153, 154;Citato
+CM-8(1);System Component Inventory | Updates During Installation and Removal;;Non citato
+CM-8(3);System Component Inventory | Automated Unauthorized Component Detection;;Non citato
+CM-9;Configuration Management Plan;70, 71, 72, 73, 74, 75;Citato
+CM-10;Software Usage Restrictions;;Non citato
+CM-11;User-installed Software;;Non citato
+CM-12;Information Location;;Non citato
+CM-12(1);Information Location | Automated Tools to Support Information Location;;Non citato
+CP-1;Policy and Procedures;;Non citato
+CP-2;Contingency Plan;;Non citato
+CP-2(1);Contingency Plan | Coordinate with Related Plans;;Non citato
+CP-2(3);Contingency Plan | Resume Mission and Business Functions;;Non citato
+CP-2(8);Contingency Plan | Identify Critical Assets;;Non citato
+CP-3;Contingency Training;;Non citato
+CP-4;Contingency Plan Testing;;Non citato
+CP-4(1);Contingency Plan Testing | Coordinate with Related Plans;;Non citato
+CP-6;Alternate Storage Site;;Non citato
+CP-6(1);Alternate Storage Site | Separation from Primary Site;;Non citato
+CP-6(3);Alternate Storage Site | Accessibility;;Non citato
+CP-7;Alternate Processing Site;;Non citato
+CP-7(1);Alternate Processing Site | Separation from Primary Site;;Non citato
+CP-7(2);Alternate Processing Site | Accessibility;;Non citato
+CP-7(3);Alternate Processing Site | Priority of Service;;Non citato
+CP-8;Telecommunications Services;;Non citato
+CP-8(1);Telecommunications Services | Priority of Service Provisions;;Non citato
+CP-8(2);Telecommunications Services | Single Points of Failure;;Non citato
+CP-9;System Backup;124;Citato
+CP-9(1);System Backup | Testing for Reliability and Integrity;;Non citato
+CP-9(8);System Backup | Cryptographic Protection;;Non citato
+CP-10;System Recovery and Reconstitution;;Non citato
+CP-10(2);System Recovery and Reconstitution | Transaction Recovery;;Non citato
+IA-1;Policy and Procedures;;Non citato
+IA-2;Identification and Authentication (organizational Users);;Non citato
+IA-2(1);Identification and Authentication (organizational Users) | Multi-factor Authentication to Privileged Accounts;;Non citato
+IA-2(2);Identification and Authentication (organizational Users) | Multi-factor Authentication to Non-privileged Accounts;;Non citato
+IA-2(8);Identification and Authentication (organizational Users) | Access to Accounts — Replay Resistant;;Non citato
+IA-2(12);Identification and Authentication (organizational Users) | Acceptance of PIV Credentials;;Non citato
+IA-3;Device Identification and Authentication;;Non citato
+IA-4;Identifier Management;;Non citato
+IA-4(4);Identifier Management | Identify User Status;;Non citato
+IA-5;Authenticator Management;121, 155;Citato
+IA-5(1);Authenticator Management | Password-based Authentication;;Non citato
+IA-5(2);Authenticator Management | Public Key-based Authentication;;Non citato
+IA-5(6);Authenticator Management | Protection of Authenticators;;Non citato
+IA-6;Authentication Feedback;;Non citato
+IA-7;Cryptographic Module Authentication;;Non citato
+IA-8;Identification and Authentication (non-organizational Users);126;Citato
+IA-8(1);Identification and Authentication (non-organizational Users) | Acceptance of PIV Credentials from Other Agencies;;Non citato
+IA-8(2);Identification and Authentication (non-organizational Users) | Acceptance of External Authenticators;;Non citato
+IA-8(4);Identification and Authentication (non-organizational Users) | Use of Defined Profiles;;Non citato
+IA-11;Re-authentication;;Non citato
+IA-12;Identity Proofing;;Non citato
+IA-12(2);Identity Proofing | Identity Evidence;;Non citato
+IA-12(3);Identity Proofing | Identity Evidence Validation and Verification;;Non citato
+IA-12(5);Identity Proofing | Address Confirmation;;Non citato
+IR-1;Policy and Procedures;;Non citato
+IR-2;Incident Response Training;;Non citato
+IR-3;Incident Response Testing;;Non citato
+IR-3(2);Incident Response Testing | Coordination with Related Plans;;Non citato
+IR-4;Incident Handling;;Non citato
+IR-4(1);Incident Handling | Automated Incident Handling Processes;;Non citato
+IR-5;Incident Monitoring;;Non citato
+IR-6;Incident Reporting;;Non citato
+IR-6(1);Incident Reporting | Automated Reporting;;Non citato
+IR-6(3);Incident Reporting | Supply Chain Coordination;;Non citato
+IR-7;Incident Response Assistance;;Non citato
+IR-7(1);Incident Response Assistance | Automation Support for Availability of Information and Support;;Non citato
+IR-8;Incident Response Plan;;Non citato
+MA-1;Policy and Procedures;;Non citato
+MA-2;Controlled Maintenance;;Non citato
+MA-3;Maintenance Tools;;Non citato
+MA-3(1);Maintenance Tools | Inspect Tools;;Non citato
+MA-3(2);Maintenance Tools | Inspect Media;;Non citato
+MA-3(3);Maintenance Tools | Prevent Unauthorized Removal;;Non citato
+MA-4;Nonlocal Maintenance;;Non citato
+MA-5;Maintenance Personnel;;Non citato
+MA-6;Timely Maintenance;;Non citato
+MP-1;Policy and Procedures;;Non citato
+MP-2;Media Access;;Non citato
+MP-3;Media Marking;;Non citato
+MP-4;Media Storage;;Non citato
+MP-5;Media Transport;;Non citato
+MP-6;Media Sanitization;;Non citato
+MP-7;Media Use;;Non citato
+PE-1;Policy and Procedures;;Non citato
+PE-2;Physical Access Authorizations;;Non citato
+PE-3;Physical Access Control;;Non citato
+PE-4;Access Control for Transmission;;Non citato
+PE-5;Access Control for Output Devices;;Non citato
+PE-6;Monitoring Physical Access;;Non citato
+PE-6(1);Monitoring Physical Access | Intrusion Alarms and Surveillance Equipment;;Non citato
+PE-8;Visitor Access Records;;Non citato
+PE-9;Power Equipment and Cabling;;Non citato
+PE-10;Emergency Shutoff;;Non citato
+PE-11;Emergency Power;;Non citato
+PE-12;Emergency Lighting;;Non citato
+PE-13;Fire Protection;;Non citato
+PE-13(1);Fire Protection | Detection Systems – Automatic Activation and Notification;;Non citato
+PE-14;Environmental Controls;;Non citato
+PE-15;Water Damage Protection;;Non citato
+PE-16;Delivery and Removal;;Non citato
+PE-17;Alternate Work Site;;Non citato
+PL-1;Policy and Procedures;;Non citato
+PL-2;System Security and Privacy Plans;;Non citato
+PL-4;Rules of Behavior;;Non citato
+PL-4(1);Rules of Behavior | Social Media and External Site/application Usage Restrictions;;Non citato
+PL-8;Security and Privacy Architectures;;Non citato
+PL-10;Baseline Selection;;Non citato
+PL-11;Baseline Tailoring;;Non citato
+PS-1;Policy and Procedures;;Non citato
+PS-2;Position Risk Designation;;Non citato
+PS-3;Personnel Screening;;Non citato
+PS-4;Personnel Termination;;Non citato
+PS-5;Personnel Transfer;;Non citato
+PS-6;Access Agreements;17, 18, 19, 20, 21, 22;Citato
+PS-7;External Personnel Security;;Non citato
+PS-8;Personnel Sanctions;;Non citato
+PS-9;Position Descriptions;;Non citato
+RA-1;Policy and Procedures;;Non citato
+RA-2;Security Categorization;;Non citato
+RA-3;Risk Assessment;;Non citato
+RA-3(1);Risk Assessment | Supply Chain Risk Assessment;;Non citato
+RA-5;Vulnerability Monitoring and Scanning;;Non citato
+RA-5(2);Vulnerability Monitoring and Scanning | Update Vulnerabilities to Be Scanned;;Non citato
+RA-5(5);Vulnerability Monitoring and Scanning | Privileged Access;;Non citato
+RA-5(11);Vulnerability Monitoring and Scanning | Public Disclosure Program;;Non citato
+RA-7;Risk Response;;Non citato
+RA-9;Criticality Analysis;;Non citato
+SA-1;Policy and Procedures;;Non citato
+SA-2;Allocation of Resources;;Non citato
+SA-3;System Development Life Cycle;15, 132;Citato
+SA-4;Acquisition Process;;Non citato
+SA-4(1);Acquisition Process | Functional Properties of Controls;;Non citato
+SA-4(2);Acquisition Process | Design and Implementation Information for Controls;;Non citato
+SA-4(9);Acquisition Process | Functions, Ports, Protocols, and Services in Use;;Non citato
+SA-4(10);Acquisition Process | Use of Approved PIV Products;;Non citato
+SA-5;System Documentation;;Non citato
+SA-8;Security and Privacy Engineering Principles;;Non citato
+SA-9;External System Services;;Non citato
+SA-9(2);External System Services | Identification of Functions, Ports, Protocols, and Services;;Non citato
+SA-10;Developer Configuration Management;83, 84, 85, 86, 87, 88, 178, 179, 180, 181, 182, 183;Citato
+SA-11;Developer Testing and Evaluation;;Non citato
+SA-15;Development Process, Standards, and Tools;;Non citato
+SA-15(3);Development Process, Standards, and Tools | Criticality Analysis;;Non citato
+SA-22;Unsupported System Components;;Non citato
+SC-1;Policy and Procedures;;Non citato
+SC-2;Separation of System and User Functionality;;Non citato
+SC-4;Information in Shared System Resources;;Non citato
+SC-5;Denial-of-service Protection;122;Citato
+SC-7;Boundary Protection;82;Citato
+SC-7(3);Boundary Protection | Access Points;;Non citato
+SC-7(4);Boundary Protection | External Telecommunications Services;;Non citato
+SC-7(5);Boundary Protection | Deny by Default — Allow by Exception;;Non citato
+SC-7(7);Boundary Protection | Split Tunneling for Remote Devices;;Non citato
+SC-7(8);Boundary Protection | Route Traffic to Authenticated Proxy Servers;;Non citato
+SC-8;Transmission Confidentiality and Integrity;29, 61, 62, 114, 120, 174, 194;Citato
+SC-8(1);Transmission Confidentiality and Integrity | Cryptographic Protection;;Non citato
+SC-10;Network Disconnect;;Non citato
+SC-12;Cryptographic Key Establishment and Management;190;Citato
+SC-13;Cryptographic Protection;;Non citato
+SC-15;Collaborative Computing Devices and Applications;;Non citato
+SC-17;Public Key Infrastructure Certificates;60;Citato
+SC-18;Mobile Code;38;Citato
+SC-20;Secure Name/address Resolution Service (authoritative Source);;Non citato
+SC-21;Secure Name/address Resolution Service (recursive or Caching Resolver);;Non citato
+SC-22;Architecture and Provisioning for Name/address Resolution Service;;Non citato
+SC-23;Session Authenticity;123, 177;Citato
+SC-28;Protection of Information at Rest;39, 50, 161, 162, 163, 164, 165, 166;Citato
+SC-28(1);Protection of Information at Rest | Cryptographic Protection;;Non citato
+SC-39;Process Isolation;;Non citato
+SI-1;Policy and Procedures;;Non citato
+SI-2;Flaw Remediation;16, 32, 47, 99, 100, 101, 134, 159, 160, 193;Citato
+SI-2(2);Flaw Remediation | Automated Flaw Remediation Status;;Non citato
+SI-3;Malicious Code Protection;176;Citato
+SI-4;System Monitoring;;Non citato
+SI-4(2);System Monitoring | Automated Tools and Mechanisms for Real-time Analysis;;Non citato
+SI-4(4);System Monitoring | Inbound and Outbound Communications Traffic;;Non citato
+SI-4(5);System Monitoring | System-generated Alerts;;Non citato
+SI-5;Security Alerts, Advisories, and Directives;;Non citato
+SI-7;Software, Firmware, and Information Integrity;2, 64, 65, 66, 67, 68, 69, 133;Citato
+SI-7(1);Software, Firmware, and Information Integrity | Integrity Checks;;Non citato
+SI-7(7);Software, Firmware, and Information Integrity | Integration of Detection and Response;;Non citato
+SI-8;Spam Protection;;Non citato
+SI-8(2);Spam Protection | Automatic Updates;;Non citato
+SI-10;Information Input Validation;189, 191, 195;Citato
+SI-11;Error Handling;;Non citato
+SI-12;Information Management and Retention;;Non citato
+SI-16;Memory Protection;;Non citato
+SR-1;Policy and Procedures;;Non citato
+SR-2;Supply Chain Risk Management Plan;;Non citato
+SR-2(1);Supply Chain Risk Management Plan | Establish SCRM Team;;Non citato
+SR-3;Supply Chain Controls and Processes;;Non citato
+SR-5;Acquisition Strategies, Tools, and Methods;;Non citato
+SR-6;Supplier Assessments and Reviews;;Non citato
+SR-8;Notification Agreements;;Non citato
+SR-10;Inspection of Systems or Components;;Non citato
+SR-11;Component Authenticity;;Non citato
+SR-11(1);Component Authenticity | Anti-counterfeit Training;;Non citato
+SR-11(2);Component Authenticity | Configuration Control for Component Service and Repair;;Non citato
+SR-12;Component Disposal;;Non citato

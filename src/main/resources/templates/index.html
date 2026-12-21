@@ -73,8 +73,13 @@
         </h1>
 
         <div sec:authorize="isAnonymous()">
-            <a class="btn" th:href="@{/oauth2/authorization/keycloak}">
-                Accedi
+            <p id="avviso-accesso" style="max-width: 55ch; margin: 0 auto 1.5rem; line-height: 1.5">
+                Usa solo il tuo account e le funzioni per cui sei autorizzato.
+                Per proteggere il servizio registriamo gli accessi e le operazioni privilegiate.
+                Gli usi non autorizzati sono vietati e possono essere oggetto di verifica.
+            </p>
+            <a class="btn" aria-describedby="avviso-accesso" th:href="@{/oauth2/authorization/keycloak}">
+                Ho letto e accedo
             </a>
         </div>
 

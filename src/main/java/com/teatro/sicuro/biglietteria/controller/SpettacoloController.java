@@ -43,7 +43,8 @@ public class SpettacoloController {
     public String salvaSpettacolo(@ModelAttribute("spettacoloForm") SpettacoloFormDTO spettacoloForm,
                                   RedirectAttributes redirectAttributes) {
         try {
-            adminService.creaSpettacolo(spettacoloForm);
+            PrivilegedAudit.run(PrivilegedAudit.Action.CREA_SPETTACOLO,
+                    () -> adminService.creaSpettacolo(spettacoloForm));
             redirectAttributes.addFlashAttribute("successMessage", "Spettacolo creato con successo!");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
@@ -70,7 +71,8 @@ public class SpettacoloController {
                                @ModelAttribute("replicaForm") ReplicaFormDTO replicaForm,
                                RedirectAttributes redirectAttributes) {
         try {
-            adminService.aggiungiReplica(spettacoloId, replicaForm);
+            PrivilegedAudit.run(PrivilegedAudit.Action.AGGIUNGI_REPLICA,
+                    () -> adminService.aggiungiReplica(spettacoloId, replicaForm));
             redirectAttributes.addFlashAttribute("successMessage", "Replica aggiunta con successo!");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());

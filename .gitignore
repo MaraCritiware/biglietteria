@@ -42,3 +42,7 @@ vault/unseal_keys.txt
 vault/keys.json
 vault-lab/
 vault/keys
+nginx/certs/*.key
+*.p12
+
+/.recovery-local/

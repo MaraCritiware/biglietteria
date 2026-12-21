@@ -31,6 +31,11 @@ public class AcquistoServiceImpl implements AcquistoService {
     @Override
     @Transactional
     public Acquisto creaAcquisto(String utenteId, RichiestaAcquistoDTO richiesta, Long articoloIdScontato, boolean isAbbonato) {
+        if (richiesta.articoli() == null || richiesta.articoli().isEmpty()
+                || richiesta.articoli().stream().anyMatch(a -> a == null || a.quantita() < 1
+                || a.disponibilitaSettoreId() == null)) {
+            throw new IllegalArgumentException("Articoli non validi");
+        }
         Utente utente = utenteRepository.findById(utenteId)
                 .orElseThrow(() -> new RuntimeException("Utente non trovato con ID: " + utenteId));
 

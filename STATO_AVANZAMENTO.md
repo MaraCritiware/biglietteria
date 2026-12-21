@@ -1,3 +1,26 @@
+# Teatro Sicuro · Passaggio tra Linux e Windows · 21 dicembre 2026
+
+**Ripresa su Windows.** Aprire la cartella del repository in Codex e leggere questa pagina e il [registro incrementale](diagrammi_threat_modeling/12_copertura_moderate.md), incluse le rettifiche in fondo. Il testo di settembre più sotto è storico. Il branch per l’esame è `codex/teatro-sicuro-pre-esame`. I dati correnti dei servizi restano sul server Linux. Per analizzare la postazione Windows non serve avviare Docker Compose.
+
+## Obiettivo e metodo
+
+La baseline NIST SP 800-53B Moderate è il riferimento principale. IriusRisk integra l’analisi delle minacce. Le [287 voci](diagrammi_threat_modeling/09_baseline_moderate.csv) includono estensioni. Le evidenze parziali non equivalgono a conformità. Procedere per famiglia dando priorità ai controlli tecnici, poi misti e organizzativi. Aggiungere prove datate senza cancellare quelle precedenti. Prima di modificare sistemi, configurazioni o account chiedere conferma alla proprietaria.
+
+## Stato Linux
+
+- Le autorizzazioni delle risorse protette sono delegate a Keycloak UMA. I controlli locali duplicati sui ruoli descritti nel primo ciclo AC sono stati rimossi. GET /components/lista-spettacoli è pubblico. Restano da verificare dashboard e dinieghi reali per profilo, isolamento dei flussi, audit applicativo, blocco per login falliti e timeout.
+- Il client biglietteria ha scope limitato. Conservare le regole UMA e verificarne l’inventario prima e dopo interventi autorizzati. Non eseguire gli script amministrativi per inizializzare un clone.
+- [Account Monitor](account-monitor/README.md) opera in sola lettura. La simulazione locale è distinta dalla prova di sospensione manuale in Keycloak. Le evidenze sono nel registro. Resta da verificare l’effettivo blocco LDAP e federato.
+- I backup cifrati e le prove di ripristino parziale sono descritti nel registro. Questo repository non contiene il database Keycloak, le directory LDAP, i volumi, le chiavi private operative, i segreti o lo storico reale del monitor. La chiave Nginx rimossa resta nei commit precedenti e va considerata esposta. Non riutilizzarla.
+
+## Lavoro Windows proposto
+
+Usare Windows come postazione simulata del botteghino. Iniziare con una ricognizione in sola lettura di edizione, privilegi, blocco schermo, Defender, aggiornamenti, firewall, audit e cifratura. Valutare AC-6, AC-11, AC-11(1), SI-2, SI-3, CM-6, CM-7, AU-12 e SC-28. Applicabilità di Wi-Fi, accesso remoto e dispositivi mobili da motivare. Documentare separatamente le simulazioni. Non inserire in Git rapporti personali o credenziali.
+
+---
+
+## Archivio storico · settembre 2026
+
 # STATO AVANZAMENTO PROGETTO E TESINA: "TEATRO SICURO"
 > **Scopo del documento:** Mantenere lo stato esatto del progetto, i dati della Gap Analysis NIST SP 800-53 v5, e il registro delle attività svolte per riprendere il lavoro immediatamente ad ogni nuova sessione.
 > **Ultimo aggiornamento:** 24 Settembre 2026
